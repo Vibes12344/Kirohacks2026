@@ -211,7 +211,7 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
               <div className="flex-1">
                 <p className="text-sm font-semibold text-amber-900">This link contains sensitive medical data</p>
                 <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
-                  Only share with the patient or their authorised representative. Anyone with this link can view the full report. Do not share with untrusted parties.
+                  Only share with the patient or their authorized representative. Anyone with this link can view the full report. Do not share with untrusted parties.
                 </p>
               </div>
               <button

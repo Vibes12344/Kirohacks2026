@@ -29,49 +29,69 @@ interface DashboardPageProps {
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
-  // null = upload panel is open as a new-tab sheet; string = a session tab is active
   const [uploadOpen, setUploadOpen] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [progress, setProgress] = useState<{ current: number; total: number; fileName: string } | null>(null)
 
   const activeSession = sessions.find(s => s.id === activeId) ?? null
 
-  const handleUpload = async (file: File, options: UploadOptions) => {
+  const handleUpload = async (files: File[], options: UploadOptions) => {
     setError(null)
     setLoading(true)
+    setProgress(null)
 
-    try {
-      const text = await file.text()
-      const rawData = parseCSV(text)
+    const newSessions: Session[] = []
+    let lastId: string | null = null
 
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('lab_id', options.labId)
-      formData.append('patient_age', String(options.age))
-      formData.append('patient_sex', options.sex)
-      formData.append('patient_smoking', options.smoking)
-      formData.append('sample_fraction_depth', String(options.depth))
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]!
+      setProgress({ current: i + 1, total: files.length, fileName: file.name })
 
-      const res = await fetch('/api/upload', { method: 'POST', body: formData })
+      try {
+        const text = await file.text()
+        const rawData = parseCSV(text)
 
-      if (!res.ok) {
-        const err: { detail?: { message?: string } } = await res.json()
-        throw new Error(err.detail?.message ?? 'Upload failed')
+        const formData = new FormData()
+        formData.append('file', file)
+        formData.append('lab_id', options.labId)
+        formData.append('patient_age', String(options.age))
+        formData.append('patient_sex', options.sex)
+        formData.append('patient_smoking', options.smoking)
+        formData.append('sample_fraction_depth', String(options.depth))
+
+        const res = await fetch('/api/upload', { method: 'POST', body: formData })
+
+        if (!res.ok) {
+          const err: { detail?: { message?: string } } = await res.json()
+          throw new Error(`${file.name}: ${err.detail?.message ?? 'Upload failed'}`)
+        }
+
+        const report: ClinicalReport = await res.json()
+        const id = crypto.randomUUID()
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        const label = `${report.sample_id} · ${time}`
+
+        const session: Session = { id, label, report, rawData }
+        newSessions.push(session)
+        lastId = id
+
+        // Add each session as it completes so tabs appear progressively
+        setSessions(prev => [...prev, session])
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e)
+        setError(prev => prev ? `${prev}\n${msg}` : msg)
+        // Continue processing remaining files
       }
-
-      const report: ClinicalReport = await res.json()
-      const id = crypto.randomUUID()
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      const label = `${report.sample_id} · ${time}`
-
-      setSessions(prev => [...prev, { id, label, report, rawData }])
-      setActiveId(id)
-      setUploadOpen(false)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setLoading(false)
     }
+
+    if (lastId) {
+      setActiveId(lastId)
+      setUploadOpen(false)
+    }
+
+    setLoading(false)
+    setProgress(null)
   }
 
   const closeSession = (id: string, e: React.MouseEvent) => {
@@ -79,7 +99,6 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     setSessions(prev => {
       const next = prev.filter(s => s.id !== id)
       if (activeId === id) {
-        // activate the nearest remaining tab, or open upload panel
         const idx = prev.findIndex(s => s.id === id)
         const fallback = next[idx] ?? next[idx - 1] ?? null
         setActiveId(fallback?.id ?? null)
@@ -118,7 +137,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         </div>
       </header>
 
-      {/* ── Tab bar (only when there are sessions) ── */}
+      {/* ── Tab bar ── */}
       {hasTabs && (
         <div className="bg-white border-b border-gray-200 shrink-0">
           <div className="max-w-7xl mx-auto px-6">
@@ -135,12 +154,10 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
                         : 'border-transparent text-gray-500 hover:text-gray-800 hover:bg-gray-50'
                     }`}
                   >
-                    {/* Risk dot */}
                     <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                       s.report.gp_flag.threshold_met ? 'bg-red-500' : 'bg-green-500'
                     }`} />
                     <span className="max-w-[160px] truncate">{s.label}</span>
-                    {/* Close button */}
                     <span
                       role="button"
                       tabIndex={0}
@@ -157,7 +174,6 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
                 )
               })}
 
-              {/* New analysis tab */}
               <button
                 onClick={openNewUpload}
                 className={`flex items-center gap-1.5 px-3 py-3 text-xs font-medium border-b-2 transition-colors ${
@@ -180,7 +196,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       {/* ── Content ── */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8">
         {uploadOpen || !activeSession ? (
-          <UploadPanel onUpload={handleUpload} loading={loading} error={error} />
+          <UploadPanel onUpload={handleUpload} loading={loading} error={error} progress={progress} />
         ) : (
           <DualPanelView report={activeSession.report} rawData={activeSession.rawData} />
         )}

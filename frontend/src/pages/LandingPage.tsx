@@ -235,7 +235,7 @@ function PipelineVisualizer() {
   const steps = [
     { label: 'CSV Upload', icon: '📄', detail: 'sample_breath.csv received', color: 'bg-blue-500' },
     { label: 'Validation', icon: '✓', detail: '20/20 compounds matched', color: 'bg-emerald-500' },
-    { label: 'Normalisation', icon: '⚗', detail: 'LAB-001 · factor 0.001', color: 'bg-violet-500' },
+    { label: 'Normalization', icon: '⚗', detail: 'LAB-001 · factor 0.001', color: 'bg-violet-500' },
     { label: 'Classification', icon: '🧠', detail: 'RF model v3.0 · 200 trees', color: 'bg-amber-500' },
     { label: 'Report', icon: '📋', detail: 'GP flag + pulmonologist view', color: 'bg-red-500' },
   ]
@@ -442,14 +442,14 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
 
             {/* Trust badges */}
             <div className="mt-10 flex items-center gap-6 text-xs text-gray-400">
-              <span className="flex items-center gap-1.5">
+              <a href="https://link.springer.com/article/10.1007/s00408-017-9979-3" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-gray-600 transition-colors">
                 <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0Z" clipRule="evenodd" /></svg>
                 Yamada et al. 2017
-              </span>
-              <span className="flex items-center gap-1.5">
+              </a>
+              <a href="https://erj.ersjournals.com/content/57/1/2002042" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-gray-600 transition-colors">
                 <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0Z" clipRule="evenodd" /></svg>
                 Moor et al. 2021
-              </span>
+              </a>
               <span className="flex items-center gap-1.5">
                 <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0Z" clipRule="evenodd" /></svg>
                 Research use only
@@ -583,7 +583,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
               {[
                 { time: '0:00', text: 'GP uploads breath sample CSV', color: 'bg-primary' },
                 { time: '0:05', text: 'VOC panel validated (20 compounds)', color: 'bg-primary' },
-                { time: '0:12', text: 'Normalised against VOC Atlas', color: 'bg-primary' },
+                { time: '0:12', text: 'Normalized against VOC Atlas', color: 'bg-primary' },
                 { time: '0:20', text: 'Random Forest classification', color: 'bg-primary' },
                 { time: '0:25', text: 'GP flag generated', color: 'bg-emerald-500' },
                 { time: '0:30', text: '"Refer for HRCT" — actionable in one sentence', color: 'bg-emerald-500' },
@@ -599,10 +599,21 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
               </div>
             </div>
           </div>
+
+          {/* Disclaimer */}
+          <div className="mt-8 rounded-xl bg-amber-50 border border-amber-200 px-5 py-4 flex items-start gap-3">
+            <svg className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+            </svg>
+            <div>
+              <p className="text-sm font-semibold text-amber-900">Important disclaimer</p>
+              <p className="text-xs text-amber-800 leading-relaxed mt-0.5">
+                PulmoBreath is a screening and decision-support tool — not a diagnostic device. Results are intended to supplement, not replace, standard clinical testing including HRCT, pulmonary function tests, and multidisciplinary team review. All clinical decisions must be made by qualified healthcare professionals. Do not use this tool as the sole basis for diagnosis or treatment.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
-
-      {/* ── Live pipeline visualizer ── */}
       <section
         ref={pipelineRef as React.RefObject<HTMLElement>}
         className="section-reveal py-16 px-6 border-y border-gray-100 bg-gray-50/50"
@@ -639,7 +650,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
               description="Drop a CSV from any calibrated GC-MS instrument. The platform validates columns and matches compounds against the 20-marker VOC panel."
               icon={<path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />}
             />
-            <FeatureCard step="02" title="Normalise & Cross-Validate"
+            <FeatureCard step="02" title="Normalize & Cross-Validate"
               description="Per-laboratory calibration factors convert raw peak areas to ppb. Each compound is compared against the VOC Atlas for age-, sex-, and smoking-adjusted z-scores."
               icon={<path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5" />}
             />
@@ -713,51 +724,120 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* ── Use cases ── */}
-      <section className="py-20 px-6 border-y border-gray-100 bg-gray-50/50">
+      <section className="py-24 px-6 border-y border-gray-100 bg-gradient-to-b from-gray-50/80 to-white overflow-hidden">
         <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-14">
+          <div className="text-center mb-16">
             <span className="inline-block px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-semibold ring-1 ring-blue-200 mb-4">Use Cases</span>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Built for real workflows</h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-3">Built for real workflows</h2>
+            <p className="text-gray-500 max-w-lg mx-auto">From 10-minute GP triage to longitudinal research — one platform, every audience.</p>
           </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                emoji: '🏥',
-                title: 'GP Triage',
-                description: 'A GP receives a breath sample result and gets a single sentence: "Refer for HRCT" or "Routine follow-up." No interpretation needed.',
-              },
-              {
-                emoji: '🔬',
-                title: 'Pulmonologist Review',
-                description: 'Full compound-level z-scores, lipid peroxidation panel, pathway annotations, and confidence intervals for specialist interpretation.',
-              },
-              {
-                emoji: '📊',
-                title: 'Research Cohorts',
-                description: 'Generate synthetic IPF/healthy cohorts from published statistics for classifier training and validation studies.',
-              },
-              {
-                emoji: '🏠',
-                title: 'Home Monitoring',
-                description: 'Integrate FVC readings from home spirometry. A >10% drop over 3 days triggers a 1.5× risk multiplier for acute exacerbation.',
-              },
-              {
-                emoji: '🔄',
-                title: 'Treatment Follow-up',
-                description: 'Compare pre- and post-antifibrotic VOC profiles side by side using the tab view. Track aldehyde reduction over time.',
-              },
-              {
-                emoji: '⚗️',
-                title: 'Multi-Lab Support',
-                description: 'Per-laboratory calibration factors ensure peak areas from different GC-MS instruments are normalised to the same ppb scale.',
-              },
-            ].map((uc) => (
-              <div key={uc.title} className="bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
-                <span className="text-2xl">{uc.emoji}</span>
-                <h3 className="text-sm font-semibold text-gray-900 mt-3 mb-2">{uc.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">{uc.description}</p>
+
+          {/* Bento grid */}
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+
+            {/* GP Triage — large card */}
+            <div className="md:col-span-4 relative bg-gradient-to-br from-primary to-blue-700 rounded-2xl p-7 text-white overflow-hidden group">
+              <div className="absolute -right-8 -bottom-8 w-40 h-40 rounded-full bg-white/10 group-hover:scale-110 transition-transform duration-500" />
+              <div className="absolute right-12 bottom-12 w-20 h-20 rounded-full bg-white/5" />
+              <div className="relative">
+                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center mb-4">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-bold mb-2">10-Minute GP Triage</h3>
+                <p className="text-blue-100 text-sm leading-relaxed max-w-sm">
+                  Upload a breath sample, get a one-sentence action: <span className="font-semibold text-white">"Refer for HRCT"</span> or <span className="font-semibold text-white">"Routine follow-up."</span> No interpretation needed — share the patient view link directly.
+                </p>
+                <div className="mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/15 text-xs font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                  Average time: 28 seconds
+                </div>
               </div>
-            ))}
+            </div>
+
+            {/* Pulmonologist — tall card */}
+            <div className="md:col-span-2 bg-white rounded-2xl border border-gray-200 p-6 flex flex-col hover:shadow-lg hover:border-primary/20 transition-all duration-300">
+              <div className="w-10 h-10 rounded-xl bg-violet-50 flex items-center justify-center mb-4 text-violet-600">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3" />
+                </svg>
+              </div>
+              <h3 className="text-sm font-bold text-gray-900 mb-2">Pulmonologist Deep Dive</h3>
+              <p className="text-sm text-gray-500 leading-relaxed flex-1">
+                Full compound z-scores, lipid peroxidation panel, pathway annotations, and 95% confidence intervals.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {['Z-Scores', 'Pathways', 'CI 95%', 'Lipid Panel'].map(t => (
+                  <span key={t} className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-600 text-[0.6rem] font-semibold">{t}</span>
+                ))}
+              </div>
+            </div>
+
+            {/* Research — medium card */}
+            <div className="md:col-span-2 bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-lg hover:border-primary/20 transition-all duration-300">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center mb-4 text-emerald-600">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+                </svg>
+              </div>
+              <h3 className="text-sm font-bold text-gray-900 mb-2">Research Cohorts</h3>
+              <p className="text-sm text-gray-500 leading-relaxed">
+                Generate synthetic IPF/healthy cohorts from published statistics. Monte Carlo sampling with configurable seeds.
+              </p>
+            </div>
+
+            {/* Home Monitoring — medium card */}
+            <div className="md:col-span-2 bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-lg hover:border-primary/20 transition-all duration-300">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center mb-4 text-amber-600">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                </svg>
+              </div>
+              <h3 className="text-sm font-bold text-gray-900 mb-2">Home Monitoring</h3>
+              <p className="text-sm text-gray-500 leading-relaxed">
+                FVC readings from home spirometry. A &gt;10% drop over 3 days triggers a 1.5× risk multiplier.
+              </p>
+            </div>
+
+            {/* Treatment Follow-up — medium card */}
+            <div className="md:col-span-2 bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-lg hover:border-primary/20 transition-all duration-300">
+              <div className="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center mb-4 text-sky-600">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3" />
+                </svg>
+              </div>
+              <h3 className="text-sm font-bold text-gray-900 mb-2">Treatment Follow-up</h3>
+              <p className="text-sm text-gray-500 leading-relaxed">
+                Compare pre- and post-antifibrotic profiles side by side. Upload multiple samples and track aldehyde reduction.
+              </p>
+            </div>
+
+            {/* Multi-Lab — wide bottom card */}
+            <div className="md:col-span-6 bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl p-7 text-white relative overflow-hidden group">
+              <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-primary/20 to-transparent pointer-events-none" />
+              <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72l1.189-1.19A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72M6.75 18h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z" />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-base font-bold mb-1">Multi-Lab Calibration</h3>
+                  <p className="text-gray-300 text-sm leading-relaxed max-w-xl">
+                    Per-laboratory calibration factors normalize peak areas from any GC-MS instrument to the same ppb scale. Register new labs in seconds — the VOC Atlas handles the rest.
+                  </p>
+                </div>
+                <div className="flex gap-3 shrink-0">
+                  {['LAB-001', 'LAB-002', 'LAB-003'].map(lab => (
+                    <div key={lab} className="px-3 py-2 rounded-lg bg-white/10 border border-white/10 text-center">
+                      <p className="text-[0.55rem] font-semibold text-gray-400 uppercase tracking-wider">{lab}</p>
+                      <p className="text-xs font-bold text-white mt-0.5">0.001×</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -779,11 +859,11 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
             />
             <AccordionItem
               question="What GC-MS instruments are supported?"
-              answer="Any calibrated GC-MS instrument that can export CSV with columns: sample_id, compound_name, retention_time, and peak_area. Per-laboratory calibration factors are registered in the system to normalise peak areas to ppb concentrations."
+              answer="Any calibrated GC-MS instrument that can export CSV with columns: sample_id, compound_name, retention_time, and peak_area. Per-laboratory calibration factors are registered in the system to normalize peak areas to ppb concentrations."
             />
             <AccordionItem
               question="How is the classifier trained?"
-              answer="A Random Forest classifier is trained on Monte Carlo synthetic cohort data generated from published IPF/healthy population statistics (Yamada et al. 2017, Moor et al. 2021). The model uses 15 clinically-weighted VOC features with deterministic inference and versioned model tracking."
+              answer="A Random Forest classifier is trained on Monte Carlo synthetic cohort data generated from published IPF/healthy population statistics (Yamada et al. 2017 — doi:10.1007/s00408-017-9979-3, Moor et al. 2021 — doi:10.1183/13993003.02042-2020). The model uses 15 clinically-weighted VOC features with deterministic inference and versioned model tracking."
             />
             <AccordionItem
               question="What is the lipid peroxidation panel?"
@@ -809,7 +889,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
         <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-white pointer-events-none" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full bg-blue-100/40 blur-3xl pointer-events-none" />
         <div className="relative max-w-2xl mx-auto text-center">
-          <h2 className="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">Ready to analyse?</h2>
+          <h2 className="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">Ready to analyze?</h2>
           <p className="text-gray-500 mb-10 text-lg">
             Upload a GC-MS breath sample and get a clinical risk report in under 30 seconds.
           </p>
@@ -851,10 +931,10 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Literature</p>
               <ul className="space-y-1.5 text-xs text-gray-400">
-                <li>Yamada et al. 2017 — Lung</li>
-                <li>Moor et al. 2021 — Eur Respir J</li>
-                <li>Journal of Breath Research 2019</li>
-                <li>Owlstone 148 VOC Atlas</li>
+                <li><a href="https://link.springer.com/article/10.1007/s00408-017-9979-3" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors underline decoration-gray-300 underline-offset-2">Yamada et al. 2017 — Lung</a></li>
+                <li><a href="https://erj.ersjournals.com/content/57/1/2002042" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors underline decoration-gray-300 underline-offset-2">Moor et al. 2021 — Eur Respir J</a></li>
+                <li><a href="https://iopscience.iop.org/journal/1752-7163" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors underline decoration-gray-300 underline-offset-2">Journal of Breath Research</a></li>
+                <li><a href="https://www.owlstonemedical.com/science-technology/breath-biopsy-voc-atlas/" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors underline decoration-gray-300 underline-offset-2">Owlstone Breath Biopsy VOC Atlas</a></li>
               </ul>
             </div>
             {/* Technical */}
@@ -870,13 +950,6 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
           <div className="border-t border-gray-200 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
             <span>© 2026 PulmoBreath — Research use only. Not for clinical decision-making.</span>
-            <span className="flex items-center gap-4">
-              <span>FastAPI + React</span>
-              <span>·</span>
-              <span>scikit-learn</span>
-              <span>·</span>
-              <span>Tailwind CSS</span>
-            </span>
           </div>
         </div>
       </footer>
