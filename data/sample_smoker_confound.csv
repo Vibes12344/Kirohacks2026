@@ -1,0 +1,21 @@
+sample_id,compound_name,retention_time,peak_area
+S-SMOKER,Hexanal,5.23,1700
+S-SMOKER,Nonanal,8.14,1400
+S-SMOKER,Heptanal,6.31,1100
+S-SMOKER,Octanal,7.02,1250
+S-SMOKER,Pentanal,4.85,1450
+S-SMOKER,Acetaldehyde,2.11,22000
+S-SMOKER,Acetone,3.04,520000
+S-SMOKER,Isoprene,2.52,130000
+S-SMOKER,Ethanol,2.81,195000
+S-SMOKER,Dimethyl sulfide,3.55,3200
+S-SMOKER,2-Ethylhexanol,9.22,1100
+S-SMOKER,Cyclohexanone,7.53,600
+S-SMOKER,Benzaldehyde,6.84,900
+S-SMOKER,Decanal,9.81,1200
+S-SMOKER,2-Pentylfuran,8.52,450
+S-SMOKER,Toluene,4.01,18000
+S-SMOKER,Styrene,5.55,2800
+S-SMOKER,Methanol,1.52,175000
+S-SMOKER,Carbon disulfide,3.22,2400
+S-SMOKER,Limonene,7.83,9000

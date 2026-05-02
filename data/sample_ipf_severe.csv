@@ -1,0 +1,21 @@
+sample_id,compound_name,retention_time,peak_area
+S-IPF-SEVERE,Hexanal,5.23,9800
+S-IPF-SEVERE,Nonanal,8.14,8600
+S-IPF-SEVERE,Heptanal,6.31,7200
+S-IPF-SEVERE,Octanal,7.02,6900
+S-IPF-SEVERE,Pentanal,4.85,7500
+S-IPF-SEVERE,Acetaldehyde,2.11,28000
+S-IPF-SEVERE,Acetone,3.04,620000
+S-IPF-SEVERE,Isoprene,2.52,85000
+S-IPF-SEVERE,Ethanol,2.81,210000
+S-IPF-SEVERE,Dimethyl sulfide,3.55,4200
+S-IPF-SEVERE,2-Ethylhexanol,9.22,3800
+S-IPF-SEVERE,Cyclohexanone,7.53,3100
+S-IPF-SEVERE,Benzaldehyde,6.84,3600
+S-IPF-SEVERE,Decanal,9.81,5200
+S-IPF-SEVERE,2-Pentylfuran,8.52,2800
+S-IPF-SEVERE,Toluene,4.01,9500
+S-IPF-SEVERE,Styrene,5.55,1800
+S-IPF-SEVERE,Methanol,1.52,240000
+S-IPF-SEVERE,Carbon disulfide,3.22,3100
+S-IPF-SEVERE,Limonene,7.83,2200

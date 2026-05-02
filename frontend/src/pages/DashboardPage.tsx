@@ -10,11 +10,16 @@ function parseCSV(text: string): RawRow[] {
   return lines.slice(1).map(line => {
     const values = line.split(',').map(v => v.trim())
     const row: RawRow = {}
-    headers.forEach((h, i) => {
-      row[h] = values[i]
-    })
+    headers.forEach((h, i) => { row[h] = values[i] })
     return row
   })
+}
+
+interface Session {
+  id: string
+  label: string
+  report: ClinicalReport
+  rawData: RawRow[]
 }
 
 interface DashboardPageProps {
@@ -22,10 +27,14 @@ interface DashboardPageProps {
 }
 
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const [report, setReport] = useState<ClinicalReport | null>(null)
-  const [rawData, setRawData] = useState<RawRow[] | null>(null)
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
+  // null = upload panel is open as a new-tab sheet; string = a session tab is active
+  const [uploadOpen, setUploadOpen] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  const activeSession = sessions.find(s => s.id === activeId) ?? null
 
   const handleUpload = async (file: File, options: UploadOptions) => {
     setError(null)
@@ -33,7 +42,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
 
     try {
       const text = await file.text()
-      setRawData(parseCSV(text))
+      const rawData = parseCSV(text)
 
       const formData = new FormData()
       formData.append('file', file)
@@ -50,8 +59,14 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         throw new Error(err.detail?.message ?? 'Upload failed')
       }
 
-      const data: ClinicalReport = await res.json()
-      setReport(data)
+      const report: ClinicalReport = await res.json()
+      const id = crypto.randomUUID()
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      const label = `${report.sample_id} · ${time}`
+
+      setSessions(prev => [...prev, { id, label, report, rawData }])
+      setActiveId(id)
+      setUploadOpen(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -59,47 +74,116 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     }
   }
 
+  const closeSession = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    setSessions(prev => {
+      const next = prev.filter(s => s.id !== id)
+      if (activeId === id) {
+        // activate the nearest remaining tab, or open upload panel
+        const idx = prev.findIndex(s => s.id === id)
+        const fallback = next[idx] ?? next[idx - 1] ?? null
+        setActiveId(fallback?.id ?? null)
+        if (!fallback) setUploadOpen(true)
+      }
+      return next
+    })
+  }
+
+  const openNewUpload = () => {
+    setActiveId(null)
+    setUploadOpen(true)
+    setError(null)
+  }
+
+  const hasTabs = sessions.length > 0
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Dashboard header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* ── Header ── */}
+      <header className="bg-white border-b border-gray-200 shadow-sm shrink-0">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <span className="text-lg font-bold text-primary tracking-tight">PulmoBreath</span>
             <span className="hidden sm:block text-xs font-medium text-gray-400 uppercase tracking-wider">Dashboard</span>
           </div>
-          <div className="flex items-center gap-3">
-            {report && (
-              <button
-                onClick={() => { setReport(null); setRawData(null); setError(null) }}
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                New Analysis
-              </button>
-            )}
-            <button
-              onClick={() => onNavigate('/')}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-              </svg>
-              Sign out
-            </button>
-          </div>
+          <button
+            onClick={() => onNavigate('/')}
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+            </svg>
+            Sign out
+          </button>
         </div>
       </header>
 
-      {/* Content */}
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        {!report ? (
+      {/* ── Tab bar (only when there are sessions) ── */}
+      {hasTabs && (
+        <div className="bg-white border-b border-gray-200 shrink-0">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="flex items-end gap-0.5 overflow-x-auto">
+              {sessions.map(s => {
+                const isActive = activeId === s.id && !uploadOpen
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => { setActiveId(s.id); setUploadOpen(false) }}
+                    className={`group relative flex items-center gap-2 px-4 py-3 text-xs font-medium whitespace-nowrap border-b-2 transition-colors ${
+                      isActive
+                        ? 'border-primary text-primary bg-blue-50/40'
+                        : 'border-transparent text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+                    }`}
+                  >
+                    {/* Risk dot */}
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      s.report.gp_flag.threshold_met ? 'bg-red-500' : 'bg-green-500'
+                    }`} />
+                    <span className="max-w-[160px] truncate">{s.label}</span>
+                    {/* Close button */}
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Close ${s.label}`}
+                      onClick={(e) => closeSession(s.id, e)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') closeSession(s.id, e as unknown as React.MouseEvent) }}
+                      className="ml-1 w-4 h-4 rounded flex items-center justify-center text-gray-400 opacity-0 group-hover:opacity-100 hover:bg-gray-200 hover:text-gray-700 transition-all"
+                    >
+                      <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                      </svg>
+                    </span>
+                  </button>
+                )
+              })}
+
+              {/* New analysis tab */}
+              <button
+                onClick={openNewUpload}
+                className={`flex items-center gap-1.5 px-3 py-3 text-xs font-medium border-b-2 transition-colors ${
+                  uploadOpen
+                    ? 'border-primary text-primary bg-blue-50/40'
+                    : 'border-transparent text-gray-400 hover:text-gray-700 hover:bg-gray-50'
+                }`}
+                aria-label="New analysis"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                New
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Content ── */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8">
+        {uploadOpen || !activeSession ? (
           <UploadPanel onUpload={handleUpload} loading={loading} error={error} />
-        ) : rawData ? (
-          <DualPanelView report={report} rawData={rawData} />
-        ) : null}
+        ) : (
+          <DualPanelView report={activeSession.report} rawData={activeSession.rawData} />
+        )}
       </main>
     </div>
   )

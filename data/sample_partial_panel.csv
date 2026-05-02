@@ -1,0 +1,13 @@
+sample_id,compound_name,retention_time,peak_area
+S-PARTIAL,Hexanal,5.23,3900
+S-PARTIAL,Nonanal,8.14,3500
+S-PARTIAL,Heptanal,6.31,2700
+S-PARTIAL,Octanal,7.02,2900
+S-PARTIAL,Pentanal,4.85,3200
+S-PARTIAL,Acetaldehyde,2.11,14000
+S-PARTIAL,Acetone,3.04,480000
+S-PARTIAL,Isoprene,2.52,62000
+S-PARTIAL,Ethanol,2.81,165000
+S-PARTIAL,Dimethyl sulfide,3.55,2100
+S-PARTIAL,Toluene,4.01,8800
+S-PARTIAL,Methanol,1.52,195000

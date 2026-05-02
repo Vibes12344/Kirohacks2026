@@ -1,0 +1,21 @@
+sample_id,compound_name,retention_time,peak_area
+S-IPF-BORDER,Hexanal,5.23,2800
+S-IPF-BORDER,Nonanal,8.14,2500
+S-IPF-BORDER,Heptanal,6.31,1900
+S-IPF-BORDER,Octanal,7.02,2100
+S-IPF-BORDER,Pentanal,4.85,2200
+S-IPF-BORDER,Acetaldehyde,2.11,9500
+S-IPF-BORDER,Acetone,3.04,390000
+S-IPF-BORDER,Isoprene,2.52,72000
+S-IPF-BORDER,Ethanol,2.81,145000
+S-IPF-BORDER,Dimethyl sulfide,3.55,1100
+S-IPF-BORDER,2-Ethylhexanol,9.22,1400
+S-IPF-BORDER,Cyclohexanone,7.53,900
+S-IPF-BORDER,Benzaldehyde,6.84,1200
+S-IPF-BORDER,Decanal,9.81,1900
+S-IPF-BORDER,2-Pentylfuran,8.52,700
+S-IPF-BORDER,Toluene,4.01,7800
+S-IPF-BORDER,Styrene,5.55,1100
+S-IPF-BORDER,Methanol,1.52,160000
+S-IPF-BORDER,Carbon disulfide,3.22,900
+S-IPF-BORDER,Limonene,7.83,8500

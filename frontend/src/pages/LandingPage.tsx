@@ -1,190 +1,898 @@
+import { useEffect, useRef, useState } from 'react'
+
 interface LandingPageProps {
   onNavigate: (path: string) => void
 }
 
-export default function LandingPage({ onNavigate }: LandingPageProps) {
+/* ── Scroll-reveal hook ── */
+function useReveal() {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      (entries) => { if (entries[0]?.isIntersecting) { el.classList.add('visible'); obs.disconnect() } },
+      { threshold: 0.15 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  return ref
+}
+
+/* ── Animated counter ── */
+function AnimatedNumber({ target, suffix = '' }: { target: number; suffix?: string }) {
+  const [val, setVal] = useState(0)
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = new IntersectionObserver((entries) => {
+      if (!entries[0]?.isIntersecting) return
+      obs.disconnect()
+      let start = 0
+      const step = target / 40
+      const timer = setInterval(() => {
+        start = Math.min(start + step, target)
+        setVal(Math.round(start))
+        if (start >= target) clearInterval(timer)
+      }, 30)
+    }, { threshold: 0.5 })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [target])
+  return <span ref={ref}>{val}{suffix}</span>
+}
+
+/* ── Typewriter ── */
+function Typewriter({ text, delay = 0 }: { text: string; delay?: number }) {
+  const [displayed, setDisplayed] = useState('')
+  const [started, setStarted] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) { setStarted(true); obs.disconnect() }
+    }, { threshold: 0.5 })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!started) return
+    let i = 0
+    const timer = setTimeout(() => {
+      const interval = setInterval(() => {
+        i++
+        setDisplayed(text.slice(0, i))
+        if (i >= text.length) clearInterval(interval)
+      }, 22)
+      return () => clearInterval(interval)
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [started, text, delay])
   return (
-    <div className="min-h-screen bg-white">
-      {/* Nav */}
+    <span ref={ref} className="inline-block">
+      {displayed}
+      {displayed.length < text.length && (
+        <span className="inline-block w-0.5 h-4 bg-current ml-0.5 animate-pulse" />
+      )}
+    </span>
+  )
+}
+
+/* ── VOC bar chart (animated) ── */
+const VOC_BARS = [
+  { name: 'Hexanal',   ipf: 88, healthy: 32, color: '#dc2626' },
+  { name: 'Nonanal',   ipf: 82, healthy: 28, color: '#ea580c' },
+  { name: 'Heptanal',  ipf: 70, healthy: 24, color: '#d97706' },
+  { name: 'Isoprene',  ipf: 60, healthy: 78, color: '#2563eb' },
+  { name: 'p-Cymene',  ipf: 22, healthy: 72, color: '#7c3aed' },
+]
+
+function VocBarChart() {
+  const [visible, setVisible] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) { setVisible(true); obs.disconnect() } }, { threshold: 0.3 })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  return (
+    <div ref={ref} className="px-5 pb-5">
+      <p className="text-[0.6rem] font-bold uppercase tracking-widest text-gray-400 mb-3">Key VOC levels vs healthy baseline</p>
+      <div className="space-y-2">
+        {VOC_BARS.map((b, i) => (
+          <div key={b.name} className="flex items-center gap-2">
+            <span className="text-[0.6rem] text-gray-500 w-16 shrink-0 text-right">{b.name}</span>
+            <div className="flex-1 flex gap-1 h-4 items-end">
+              {/* Healthy bar */}
+              <div className="relative flex-1 bg-gray-100 rounded-sm overflow-hidden h-3">
+                <div
+                  className="absolute bottom-0 left-0 h-full rounded-sm bg-gray-300 transition-all duration-700"
+                  style={{
+                    width: visible ? `${b.healthy}%` : '0%',
+                    transitionDelay: `${i * 80}ms`,
+                  }}
+                />
+              </div>
+              {/* IPF bar */}
+              <div className="relative flex-1 bg-gray-100 rounded-sm overflow-hidden h-3">
+                <div
+                  className="absolute bottom-0 left-0 h-full rounded-sm transition-all duration-700"
+                  style={{
+                    width: visible ? `${b.ipf}%` : '0%',
+                    backgroundColor: b.color,
+                    transitionDelay: `${i * 80 + 200}ms`,
+                    opacity: 0.85,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-4 mt-3">
+        <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-gray-300" /><span className="text-[0.6rem] text-gray-400">Healthy</span></div>
+        <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-red-500" /><span className="text-[0.6rem] text-gray-400">IPF</span></div>
+      </div>
+    </div>
+  )
+}
+
+/* ── Molecule SVG background ── */
+function MoleculeBackground() {
+  const nodes = [
+    { cx: 120, cy: 80,  r: 8,  delay: '0s' },
+    { cx: 280, cy: 60,  r: 6,  delay: '0.8s' },
+    { cx: 200, cy: 140, r: 10, delay: '1.6s' },
+    { cx: 360, cy: 120, r: 7,  delay: '0.4s' },
+    { cx: 80,  cy: 180, r: 5,  delay: '2s' },
+    { cx: 440, cy: 80,  r: 9,  delay: '1.2s' },
+    { cx: 320, cy: 200, r: 6,  delay: '0.6s' },
+  ]
+  const bonds = [
+    [0,2],[1,2],[2,3],[2,6],[3,5],[4,2],[1,3]
+  ]
+  return (
+    <svg className="absolute inset-0 w-full h-full opacity-10 pointer-events-none" viewBox="0 0 520 240" preserveAspectRatio="xMidYMid slice">
+      {bonds.map(([a, b], i) => {
+        const na = nodes[a ?? 0]!
+        const nb = nodes[b ?? 0]!
+        return (
+          <line
+            key={i}
+            x1={na.cx} y1={na.cy}
+            x2={nb.cx} y2={nb.cy}
+            stroke="#1e40af" strokeWidth="1.5" strokeDasharray="4 3"
+          />
+        )
+      })}
+      {nodes.map((n, i) => (
+        <circle
+          key={i}
+          cx={n.cx} cy={n.cy} r={n.r}
+          fill="#1e40af"
+          className="animate-float-node"
+          style={{ animationDelay: n.delay }}
+        />
+      ))}
+    </svg>
+  )
+}
+
+/* ── Accordion item ── */
+function AccordionItem({ question, answer }: { question: string; answer: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="border-b border-gray-200 last:border-0">
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between py-5 text-left group"
+        aria-expanded={open}
+      >
+        <span className="text-sm font-semibold text-gray-900 group-hover:text-primary transition-colors">{question}</span>
+        <svg
+          className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+        </svg>
+      </button>
+      <div className={`overflow-hidden transition-all duration-300 ${open ? 'max-h-60 pb-5' : 'max-h-0'}`}>
+        <p className="text-sm text-gray-500 leading-relaxed">{answer}</p>
+      </div>
+    </div>
+  )
+}
+
+/* ── Pipeline step visualizer ── */
+function PipelineVisualizer() {
+  const [activeStep, setActiveStep] = useState(0)
+  const ref = useRef<HTMLDivElement>(null)
+  const [started, setStarted] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) { setStarted(true); obs.disconnect() }
+    }, { threshold: 0.3 })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!started) return
+    const timer = setInterval(() => {
+      setActiveStep(prev => (prev + 1) % 5)
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [started])
+
+  const steps = [
+    { label: 'CSV Upload', icon: '📄', detail: 'sample_breath.csv received', color: 'bg-blue-500' },
+    { label: 'Validation', icon: '✓', detail: '20/20 compounds matched', color: 'bg-emerald-500' },
+    { label: 'Normalisation', icon: '⚗', detail: 'LAB-001 · factor 0.001', color: 'bg-violet-500' },
+    { label: 'Classification', icon: '🧠', detail: 'RF model v3.0 · 200 trees', color: 'bg-amber-500' },
+    { label: 'Report', icon: '📋', detail: 'GP flag + pulmonologist view', color: 'bg-red-500' },
+  ]
+
+  return (
+    <div ref={ref} className="flex items-center gap-0 overflow-x-auto py-4">
+      {steps.map((s, i) => (
+        <div key={s.label} className="flex items-center">
+          <div className={`relative flex flex-col items-center transition-all duration-500 ${i <= activeStep ? 'opacity-100' : 'opacity-30'}`}>
+            {/* Pulse ring on active */}
+            {i === activeStep && (
+              <span className={`absolute top-0 w-12 h-12 rounded-full ${s.color} animate-pulse-ring`} />
+            )}
+            <div className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center text-lg transition-all duration-300 ${
+              i <= activeStep ? `${s.color} text-white shadow-lg` : 'bg-gray-100 text-gray-400'
+            }`}>
+              {s.icon}
+            </div>
+            <p className={`mt-2 text-[0.65rem] font-semibold uppercase tracking-wider transition-colors ${
+              i <= activeStep ? 'text-gray-900' : 'text-gray-300'
+            }`}>{s.label}</p>
+            <p className={`text-[0.6rem] transition-colors mt-0.5 ${
+              i === activeStep ? 'text-gray-500' : 'text-transparent'
+            }`}>{s.detail}</p>
+          </div>
+          {i < steps.length - 1 && (
+            <div className={`w-12 h-0.5 mx-1 transition-all duration-500 ${
+              i < activeStep ? s.color : 'bg-gray-200'
+            }`} />
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* ── VOC Panel Explorer ── */
+const VOC_PANEL_DATA = [
+  { name: 'Hexanal',         cas: '66-25-1',   pathway: 'Lipid peroxidation',       direction: 'elevated' as const,     weight: 0.55 },
+  { name: 'Nonanal',         cas: '124-19-6',  pathway: 'Lipid peroxidation',       direction: 'elevated' as const,     weight: 0.50 },
+  { name: 'Proline',         cas: '147-85-3',  pathway: 'Collagen breakdown',       direction: 'elevated' as const,     weight: 0.74 },
+  { name: 'Allysine',        cas: '1962-83-0', pathway: 'Collagen cross-linking',   direction: 'elevated' as const,     weight: 0.69 },
+  { name: 'Acetoin',         cas: '513-86-0',  pathway: 'Pyruvate metabolism',      direction: 'elevated' as const,     weight: 0.65 },
+  { name: 'Isoprene',        cas: '78-79-5',   pathway: 'Mevalonate pathway',       direction: 'elevated' as const,     weight: 0.58 },
+  { name: 'p-Cymene',        cas: '99-87-6',   pathway: 'Monoterpene metabolism',   direction: 'reduced' as const,      weight: 0.82 },
+  { name: 'Heptanal',        cas: '111-71-7',  pathway: 'Lipid peroxidation',       direction: 'elevated' as const,     weight: 0.42 },
+  { name: 'Pentanal',        cas: '110-62-3',  pathway: 'Lipid peroxidation',       direction: 'elevated' as const,     weight: 0.38 },
+  { name: 'Acetaldehyde',    cas: '75-07-0',   pathway: 'Oxidative stress',         direction: 'elevated' as const,     weight: 0.35 },
+  { name: 'Dimethyl sulfide',cas: '75-18-3',   pathway: 'Sulfur amino acid',        direction: 'elevated' as const,     weight: 0.28 },
+  { name: 'Benzaldehyde',    cas: '100-52-7',  pathway: 'Aromatic oxidation',       direction: 'elevated' as const,     weight: 0.22 },
+]
+
+function VocPanelExplorer() {
+  const [selected, setSelected] = useState<number | null>(null)
+  const compound = selected !== null ? VOC_PANEL_DATA[selected] : null
+
+  return (
+    <div className="grid md:grid-cols-2 gap-6">
+      {/* Grid of compounds */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+        {VOC_PANEL_DATA.map((v, i) => (
+          <button
+            key={v.name}
+            onClick={() => setSelected(selected === i ? null : i)}
+            className={`relative px-2 py-3 rounded-xl text-left transition-all duration-200 border ${
+              selected === i
+                ? 'bg-primary text-white border-primary shadow-lg scale-105'
+                : 'bg-white text-gray-700 border-gray-200 hover:border-primary/40 hover:shadow-sm'
+            }`}
+          >
+            <p className={`text-[0.6rem] font-bold uppercase tracking-wider ${selected === i ? 'text-blue-200' : 'text-gray-400'}`}>
+              {v.direction === 'elevated' ? '↑' : '↓'}
+            </p>
+            <p className="text-xs font-semibold mt-0.5 truncate">{v.name}</p>
+            {/* Weight bar */}
+            <div className="mt-2 h-1 rounded-full bg-gray-100 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${selected === i ? 'bg-white/60' : v.direction === 'elevated' ? 'bg-red-400' : 'bg-blue-400'}`}
+                style={{ width: `${v.weight * 100}%` }}
+              />
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Detail panel */}
+      <div className={`rounded-2xl border p-6 transition-all duration-300 ${
+        compound ? 'bg-white border-primary/20 shadow-md' : 'bg-gray-50 border-gray-200'
+      }`}>
+        {compound ? (
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Selected Compound</p>
+              <h4 className="text-xl font-bold text-gray-900 mt-1">{compound.name}</h4>
+              <p className="text-xs text-gray-400 font-mono mt-0.5">CAS {compound.cas}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Pathway</p>
+                <p className="text-xs font-semibold text-gray-900 mt-0.5">{compound.pathway}</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">In IPF</p>
+                <p className={`text-xs font-semibold mt-0.5 ${compound.direction === 'elevated' ? 'text-red-600' : 'text-blue-600'}`}>
+                  {compound.direction === 'elevated' ? '↑ Elevated' : '↓ Decreased'}
+                </p>
+              </div>
+              <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Clinical Weight</p>
+                <p className="text-xs font-semibold text-gray-900 mt-0.5">{compound.weight.toFixed(2)}</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Importance</p>
+                <div className="flex items-center gap-1.5 mt-1">
+                  {[...Array(5)].map((_, j) => (
+                    <div key={j} className={`w-3 h-3 rounded-full ${j < Math.round(compound.weight * 5) ? 'bg-primary' : 'bg-gray-200'}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full text-center py-8">
+            <svg className="w-10 h-10 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" strokeWidth={1.2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.042 21.672 13.684 16.6m0 0-2.51 2.225.569-9.47 5.227 7.917-3.286-.672ZM12 2.25V4.5m5.834.166-1.591 1.591M20.25 10.5H18M7.757 14.743l-1.59 1.59M6 10.5H3.75m4.007-4.243-1.59-1.59" />
+            </svg>
+            <p className="text-sm text-gray-400">Click a compound to explore</p>
+            <p className="text-xs text-gray-300 mt-1">12 clinically-weighted biomarkers</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* ── Main page ── */
+export default function LandingPage({ onNavigate }: LandingPageProps) {
+  const statsRef = useReveal()
+  const featuresRef = useReveal()
+  const pathwayRef = useReveal()
+  const ctaRef = useReveal()
+  const comparisonRef = useReveal()
+  const pipelineRef = useReveal()
+  const panelRef = useReveal()
+  const faqRef = useReveal()
+
+  return (
+    <div className="min-h-screen bg-white overflow-x-hidden">
+
+      {/* ── Nav ── */}
       <nav className="fixed top-0 inset-x-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <span className="text-lg font-bold text-primary tracking-tight">PulmoBreath</span>
+          <div className="flex items-center gap-2">
+            <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23.693L5 14.5" />
+            </svg>
+            <span className="text-lg font-bold text-primary tracking-tight">PulmoBreath</span>
+          </div>
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => onNavigate('/login')}
-              className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
-            >
+            <button onClick={() => onNavigate('/login')} className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
               Sign in
             </button>
-            <button
-              onClick={() => onNavigate('/login')}
-              className="px-4 py-2 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-light transition-colors"
-            >
+            <button onClick={() => onNavigate('/login')} className="px-4 py-2 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-light transition-colors shadow-sm">
               Get Started
             </button>
           </div>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="pt-40 pb-24 px-6">
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-semibold mb-6 ring-1 ring-blue-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            Research-to-Clinic Translation
+      {/* ── Hero ── */}
+      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
+        {/* Animated mesh blobs */}
+        <div className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full bg-blue-100/60 blur-3xl animate-mesh-drift pointer-events-none" />
+        <div className="absolute -bottom-20 -right-20 w-[500px] h-[500px] rounded-full bg-red-50/80 blur-3xl animate-mesh-drift pointer-events-none" style={{ animationDelay: '-4s' }} />
+
+        <div className="relative max-w-6xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+          {/* Left */}
+          <div className="animate-fade-up">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-semibold mb-6 ring-1 ring-blue-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              Research-to-Clinic Translation
+            </div>
+            <h1 className="text-5xl sm:text-6xl font-extrabold text-gray-900 tracking-tight leading-[1.1]">
+              One sentence.<br />
+              <span className="text-primary">The right action.</span>
+            </h1>
+            <p className="mt-6 text-lg text-gray-500 leading-relaxed">
+              PulmoBreath turns a raw GC-MS breath sample into a single, actionable clinical
+              flag for GPs — and a full compound-level report for pulmonologists — in under
+              30 seconds. Cut the ~2-year IPF diagnostic delay.
+            </p>
+            <div className="mt-10 flex items-center gap-4">
+              <button
+                onClick={() => onNavigate('/login')}
+                className="group relative px-6 py-3 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-light transition-colors shadow-lg shadow-primary/20 overflow-hidden"
+              >
+                <span className="relative z-10">Open Dashboard</span>
+                <span className="absolute inset-0 animate-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
+              </button>
+              <a href="#how-it-works" className="px-6 py-3 text-sm font-semibold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">
+                How it works ↓
+              </a>
+            </div>
+
+            {/* Trust badges */}
+            <div className="mt-10 flex items-center gap-6 text-xs text-gray-400">
+              <span className="flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0Z" clipRule="evenodd" /></svg>
+                Yamada et al. 2017
+              </span>
+              <span className="flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0Z" clipRule="evenodd" /></svg>
+                Moor et al. 2021
+              </span>
+              <span className="flex items-center gap-1.5">
+                <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 0 1 0 1.414l-8 8a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L8 12.586l7.293-7.293a1 1 0 0 1 1.414 0Z" clipRule="evenodd" /></svg>
+                Research use only
+              </span>
+            </div>
           </div>
-          <h1 className="text-5xl sm:text-6xl font-extrabold text-gray-900 tracking-tight leading-[1.1]">
-            Breath analysis for
-            <span className="text-primary"> IPF diagnosis</span> support
-          </h1>
-          <p className="mt-6 text-lg text-gray-500 leading-relaxed max-w-2xl mx-auto">
-            PulmoBreath translates raw GC-MS breath sample data into actionable clinical
-            reports — a dense technical summary for pulmonologists and a single plain-language
-            sentence for GPs. Cut the ~2-year diagnostic delay.
-          </p>
-          <div className="mt-10 flex items-center justify-center gap-4">
-            <button
-              onClick={() => onNavigate('/login')}
-              className="px-6 py-3 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-light transition-colors shadow-lg shadow-primary/20"
-            >
-              Open Dashboard
-            </button>
-            <a
-              href="#features"
-              className="px-6 py-3 text-sm font-semibold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
-            >
-              Learn More ↓
-            </a>
+
+          {/* Right: animated dashboard card */}
+          <div className="relative flex justify-center lg:justify-end animate-fade-up" style={{ animationDelay: '0.2s' }}>
+            <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
+              {/* Card header */}
+              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/60">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Analysis complete</span>
+                </div>
+                <span className="text-xs font-mono text-gray-400">SAMPLE-0042</span>
+              </div>
+
+              {/* GP Flag with typewriter */}
+              <div className="p-5 pb-3">
+                <div className="rounded-xl p-4 border-2 bg-gp-referral-bg border-gp-referral">
+                  <p className="text-[0.65rem] font-bold uppercase tracking-widest mb-1.5 text-gp-referral">GP Action</p>
+                  <p className="text-sm font-semibold leading-snug text-gp-referral min-h-[3rem]">
+                    <Typewriter
+                      text="Refer for HRCT — VOC profile consistent with early-stage IPF (risk 78%, 95% CI 71–84%)."
+                      delay={800}
+                    />
+                  </p>
+                </div>
+
+                {/* Mini stats */}
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {[
+                    { label: 'Risk Score', value: '78.2%' },
+                    { label: '95% CI',     value: '71–84%' },
+                    { label: 'VOCs',       value: '14 / 20' },
+                  ].map((s) => (
+                    <div key={s.label} className="bg-gray-50 rounded-lg px-2 py-2 text-center">
+                      <p className="text-[0.55rem] font-semibold uppercase tracking-wider text-gray-400">{s.label}</p>
+                      <p className="text-xs font-bold text-gray-900 mt-0.5">{s.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Animated VOC bar chart */}
+              <VocBarChart />
+
+              {/* Audience toggle */}
+              <div className="px-5 pb-4 flex gap-2">
+                <span className="flex-1 text-center py-1.5 rounded-lg bg-primary text-white text-xs font-semibold">GP View</span>
+                <span className="flex-1 text-center py-1.5 rounded-lg bg-gray-100 text-gray-500 text-xs font-medium">Pulmonologist View</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Stats strip */}
-      <section className="border-y border-gray-100 bg-gray-50/50">
-        <div className="max-w-5xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      {/* ── Stats strip ── */}
+      <section ref={statsRef as React.RefObject<HTMLElement>} className="section-reveal border-y border-gray-100 bg-gray-50/50">
+        <div className="max-w-5xl mx-auto px-6 py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           {[
-            { value: '20', label: 'VOC Biomarkers' },
-            { value: '<30s', label: 'Processing Time' },
-            { value: '2', label: 'Audience Reports' },
-            { value: '95%', label: 'Confidence Interval' },
+            { target: 20,  suffix: '',  label: 'VOC Biomarkers',    prefix: '' },
+            { target: 30,  suffix: 's', label: 'Processing Time',   prefix: '<' },
+            { target: 2,   suffix: '',  label: 'Audience Reports',  prefix: '' },
+            { target: 95,  suffix: '%', label: 'Confidence Level',  prefix: '' },
           ].map((s) => (
             <div key={s.label}>
-              <p className="text-3xl font-extrabold text-gray-900">{s.value}</p>
+              <p className="text-4xl font-extrabold text-gray-900 tabular-nums">
+                {s.prefix}<AnimatedNumber target={s.target} suffix={s.suffix} />
+              </p>
               <p className="text-sm text-gray-500 mt-1">{s.label}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="py-24 px-6">
+      {/* ── How it works ── */}
+      <section
+        id="how-it-works"
+        ref={featuresRef as React.RefObject<HTMLElement>}
+        className="section-reveal py-24 px-6"
+      >
+
+      {/* ── Before / After comparison ── */}
+      </section>
+      <section
+        ref={comparisonRef as React.RefObject<HTMLElement>}
+        className="section-reveal py-20 px-6"
+      >
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 text-center mb-4">How it works</h2>
-          <p className="text-center text-gray-500 mb-16 max-w-xl mx-auto">
-            From raw lab output to GP-actionable signal in four steps.
-          </p>
+          <div className="text-center mb-14">
+            <span className="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold ring-1 ring-amber-200 mb-4">The Problem</span>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">~2 years to diagnose IPF</h2>
+            <p className="text-gray-500 max-w-xl mx-auto">The average IPF patient sees 3+ specialists over 2 years before diagnosis. PulmoBreath compresses the signal into 30 seconds.</p>
+          </div>
 
           <div className="grid md:grid-cols-2 gap-6">
-            <FeatureCard
-              step="01"
-              title="Upload GC-MS Data"
+            {/* Before */}
+            <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 p-6 space-y-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center text-xs font-bold text-white">✕</span>
+                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider">Traditional pathway</h3>
+              </div>
+              {[
+                { time: 'Month 0',  text: 'GP notices persistent cough', color: 'bg-gray-300' },
+                { time: 'Month 3',  text: 'Referral to respiratory physician', color: 'bg-gray-300' },
+                { time: 'Month 8',  text: 'Spirometry + chest X-ray', color: 'bg-gray-300' },
+                { time: 'Month 14', text: 'HRCT scan ordered', color: 'bg-amber-400' },
+                { time: 'Month 18', text: 'Multidisciplinary team review', color: 'bg-amber-400' },
+                { time: 'Month 24', text: 'IPF diagnosis confirmed', color: 'bg-red-400' },
+              ].map((s) => (
+                <div key={s.time} className="flex items-center gap-3">
+                  <div className={`w-2 h-2 rounded-full ${s.color} shrink-0`} />
+                  <span className="text-xs font-mono text-gray-400 w-16 shrink-0">{s.time}</span>
+                  <span className="text-sm text-gray-600">{s.text}</span>
+                </div>
+              ))}
+              <div className="pt-3 border-t border-gray-200">
+                <p className="text-xs text-gray-400">Average time to diagnosis: <span className="font-bold text-gray-600">~2 years</span></p>
+              </div>
+            </div>
+
+            {/* After */}
+            <div className="rounded-2xl border-2 border-primary/30 bg-blue-50/30 p-6 space-y-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-white">✓</span>
+                <h3 className="text-sm font-bold text-primary uppercase tracking-wider">With PulmoBreath</h3>
+              </div>
+              {[
+                { time: '0:00', text: 'GP uploads breath sample CSV', color: 'bg-primary' },
+                { time: '0:05', text: 'VOC panel validated (20 compounds)', color: 'bg-primary' },
+                { time: '0:12', text: 'Normalised against VOC Atlas', color: 'bg-primary' },
+                { time: '0:20', text: 'Random Forest classification', color: 'bg-primary' },
+                { time: '0:25', text: 'GP flag generated', color: 'bg-emerald-500' },
+                { time: '0:30', text: '"Refer for HRCT" — actionable in one sentence', color: 'bg-emerald-500' },
+              ].map((s) => (
+                <div key={s.time} className="flex items-center gap-3">
+                  <div className={`w-2 h-2 rounded-full ${s.color} shrink-0`} />
+                  <span className="text-xs font-mono text-primary/60 w-16 shrink-0">{s.time}</span>
+                  <span className="text-sm text-gray-700">{s.text}</span>
+                </div>
+              ))}
+              <div className="pt-3 border-t border-primary/20">
+                <p className="text-xs text-primary/60">Time to actionable signal: <span className="font-bold text-primary">30 seconds</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Live pipeline visualizer ── */}
+      <section
+        ref={pipelineRef as React.RefObject<HTMLElement>}
+        className="section-reveal py-16 px-6 border-y border-gray-100 bg-gray-50/50"
+      >
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-8">
+            <span className="inline-block px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-semibold ring-1 ring-violet-200 mb-4">Live Preview</span>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Watch the pipeline run</h2>
+            <p className="text-sm text-gray-500">Each sample flows through five deterministic stages.</p>
+          </div>
+          <div className="flex justify-center">
+            <PipelineVisualizer />
+          </div>
+        </div>
+      </section>
+
+      {/* ── How it works (original) ── */}
+      <section
+        id="how-it-works"
+        ref={featuresRef as React.RefObject<HTMLElement>}
+        className="section-reveal py-24 px-6"
+      >
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-16">
+            <span className="inline-block px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-semibold ring-1 ring-blue-200 mb-4">Pipeline</span>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">How it works</h2>
+            <p className="text-gray-500 max-w-xl mx-auto">From raw lab output to GP-actionable signal in four steps.</p>
+          </div>
+
+          {/* Steps with connector line */}
+          <div className="relative grid md:grid-cols-2 gap-6">
+            <div className="hidden md:block absolute top-8 left-1/2 -translate-x-1/2 w-px h-[calc(100%-4rem)] bg-gradient-to-b from-blue-200 via-blue-100 to-transparent pointer-events-none" />
+            <FeatureCard step="01" title="Upload GC-MS Data"
               description="Drop a CSV from any calibrated GC-MS instrument. The platform validates columns and matches compounds against the 20-marker VOC panel."
-              icon={
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-              }
+              icon={<path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />}
             />
-            <FeatureCard
-              step="02"
-              title="Normalise & Cross-Validate"
+            <FeatureCard step="02" title="Normalise & Cross-Validate"
               description="Per-laboratory calibration factors convert raw peak areas to ppb. Each compound is compared against the VOC Atlas for age-, sex-, and smoking-adjusted z-scores."
-              icon={
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5" />
-              }
+              icon={<path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5" />}
             />
-            <FeatureCard
-              step="03"
-              title="AI Risk Classification"
+            <FeatureCard step="03" title="AI Risk Classification"
               description="A Random Forest classifier trained on Monte Carlo synthetic cohort data scores the profile. Deterministic inference with versioned model tracking."
-              icon={
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
-              }
+              icon={<path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />}
             />
-            <FeatureCard
-              step="04"
-              title="Dual-Audience Report"
+            <FeatureCard step="04" title="Dual-Audience Report"
               description="One report, two views. Pulmonologists get per-compound z-scores, pathway annotations, and confidence intervals. GPs get a single action sentence."
-              icon={
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-              }
+              icon={<path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />}
             />
           </div>
         </div>
       </section>
 
-      {/* Pathway highlight */}
-      <section className="py-20 px-6 bg-gray-50 border-y border-gray-100">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Lipid Peroxidation Pathway</h2>
-          <p className="text-gray-500 max-w-2xl mx-auto mb-10">
+      {/* ── Pathway section with molecule background ── */}
+      <section
+        ref={pathwayRef as React.RefObject<HTMLElement>}
+        className="section-reveal relative py-20 px-6 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 overflow-hidden"
+      >
+        <MoleculeBackground />
+        <div className="relative max-w-4xl mx-auto text-center">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-semibold ring-1 ring-white/20 mb-6">Mechanistic Anchor</span>
+          <h2 className="text-2xl font-bold text-white mb-4">Lipid Peroxidation Pathway</h2>
+          <p className="text-blue-200 max-w-2xl mx-auto mb-10 leading-relaxed">
             Hexanal and Nonanal — saturated aldehydes from alveolar cell membrane breakdown —
             are the mechanistic anchors of the IPF VOC panel. When both exceed 1.5 standard
             deviations, the report flags active lipid peroxidation of alveolar origin.
           </p>
-          <div className="inline-flex gap-4">
-            <div className="bg-white rounded-xl border border-gray-200 px-6 py-4 text-left shadow-sm">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Hexanal</p>
-              <p className="text-sm text-gray-600 mt-1">CAS 66-25-1</p>
-              <p className="text-xs text-red-600 font-semibold mt-2">↑ Elevated in IPF</p>
-            </div>
-            <div className="bg-white rounded-xl border border-gray-200 px-6 py-4 text-left shadow-sm">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Nonanal</p>
-              <p className="text-sm text-gray-600 mt-1">CAS 124-19-6</p>
-              <p className="text-xs text-red-600 font-semibold mt-2">↑ Elevated in IPF</p>
-            </div>
+
+          {/* Compound cards */}
+          <div className="flex flex-wrap justify-center gap-4 mb-10">
+            {[
+              { name: 'Hexanal',  cas: '66-25-1',  z: '+2.3σ', pathway: 'Lipid peroxidation' },
+              { name: 'Nonanal',  cas: '124-19-6', z: '+1.9σ', pathway: 'Lipid peroxidation' },
+              { name: 'Heptanal', cas: '111-71-7', z: '+1.6σ', pathway: 'Aldehyde oxidation' },
+            ].map((c) => (
+              <div key={c.name} className="bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 px-5 py-4 text-left hover:bg-white/15 transition-colors">
+                <p className="text-xs font-bold text-blue-200 uppercase tracking-wider">{c.name}</p>
+                <p className="text-xs text-blue-300/70 mt-0.5">CAS {c.cas}</p>
+                <p className="text-lg font-bold text-red-300 mt-2">{c.z}</p>
+                <p className="text-[0.65rem] text-blue-300/60 mt-0.5">{c.pathway}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Pathway flow diagram */}
+          <div className="inline-flex items-center gap-2 flex-wrap justify-center text-xs text-blue-300">
+            {['Oxidative stress', '→', 'Membrane lipid peroxidation', '→', 'Aldehyde release', '→', 'Exhaled VOC elevation', '→', 'IPF signal'].map((s, i) => (
+              <span key={i} className={s === '→' ? 'text-blue-500' : 'bg-white/10 px-2.5 py-1 rounded-full border border-white/10'}>
+                {s}
+              </span>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-24 px-6">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Ready to analyse?</h2>
-          <p className="text-gray-500 mb-8">
-            Upload a GC-MS breath sample and get a clinical risk report in under 30 seconds.
-          </p>
-          <button
-            onClick={() => onNavigate('/login')}
-            className="px-8 py-3.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-light transition-colors shadow-lg shadow-primary/20"
-          >
-            Sign in to Dashboard
-          </button>
+      {/* ── VOC Panel Explorer ── */}
+      <section
+        ref={panelRef as React.RefObject<HTMLElement>}
+        className="section-reveal py-24 px-6"
+      >
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-14">
+            <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold ring-1 ring-emerald-200 mb-4">Biomarkers</span>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Explore the VOC panel</h2>
+            <p className="text-gray-500 max-w-xl mx-auto">Click any compound to see its clinical pathway, direction in IPF, and classifier weight.</p>
+          </div>
+          <VocPanelExplorer />
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-gray-100 py-8 px-6">
-        <div className="max-w-6xl mx-auto flex items-center justify-between text-xs text-gray-400">
-          <span>© 2026 PulmoBreath — Research use only</span>
-          <span>Built on literature from Moor et al. &amp; Journal of Breath Research</span>
+      {/* ── Use cases ── */}
+      <section className="py-20 px-6 border-y border-gray-100 bg-gray-50/50">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-14">
+            <span className="inline-block px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-semibold ring-1 ring-blue-200 mb-4">Use Cases</span>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Built for real workflows</h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              {
+                emoji: '🏥',
+                title: 'GP Triage',
+                description: 'A GP receives a breath sample result and gets a single sentence: "Refer for HRCT" or "Routine follow-up." No interpretation needed.',
+              },
+              {
+                emoji: '🔬',
+                title: 'Pulmonologist Review',
+                description: 'Full compound-level z-scores, lipid peroxidation panel, pathway annotations, and confidence intervals for specialist interpretation.',
+              },
+              {
+                emoji: '📊',
+                title: 'Research Cohorts',
+                description: 'Generate synthetic IPF/healthy cohorts from published statistics for classifier training and validation studies.',
+              },
+              {
+                emoji: '🏠',
+                title: 'Home Monitoring',
+                description: 'Integrate FVC readings from home spirometry. A >10% drop over 3 days triggers a 1.5× risk multiplier for acute exacerbation.',
+              },
+              {
+                emoji: '🔄',
+                title: 'Treatment Follow-up',
+                description: 'Compare pre- and post-antifibrotic VOC profiles side by side using the tab view. Track aldehyde reduction over time.',
+              },
+              {
+                emoji: '⚗️',
+                title: 'Multi-Lab Support',
+                description: 'Per-laboratory calibration factors ensure peak areas from different GC-MS instruments are normalised to the same ppb scale.',
+              },
+            ].map((uc) => (
+              <div key={uc.title} className="bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+                <span className="text-2xl">{uc.emoji}</span>
+                <h3 className="text-sm font-semibold text-gray-900 mt-3 mb-2">{uc.title}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">{uc.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ── */}
+      <section
+        ref={faqRef as React.RefObject<HTMLElement>}
+        className="section-reveal py-24 px-6"
+      >
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-14">
+            <span className="inline-block px-3 py-1 rounded-full bg-gray-100 text-gray-600 text-xs font-semibold ring-1 ring-gray-200 mb-4">FAQ</span>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Common questions</h2>
+          </div>
+          <div className="bg-white rounded-2xl border border-gray-200 px-6 divide-y divide-gray-200">
+            <AccordionItem
+              question="Is PulmoBreath a diagnostic tool?"
+              answer="No. PulmoBreath is a research-to-clinic translation platform. It generates decision-support flags based on VOC biomarker analysis, but all clinical decisions must be made by qualified healthcare professionals. It is not a replacement for HRCT, biopsy, or multidisciplinary team review."
+            />
+            <AccordionItem
+              question="What GC-MS instruments are supported?"
+              answer="Any calibrated GC-MS instrument that can export CSV with columns: sample_id, compound_name, retention_time, and peak_area. Per-laboratory calibration factors are registered in the system to normalise peak areas to ppb concentrations."
+            />
+            <AccordionItem
+              question="How is the classifier trained?"
+              answer="A Random Forest classifier is trained on Monte Carlo synthetic cohort data generated from published IPF/healthy population statistics (Yamada et al. 2017, Moor et al. 2021). The model uses 15 clinically-weighted VOC features with deterministic inference and versioned model tracking."
+            />
+            <AccordionItem
+              question="What is the lipid peroxidation panel?"
+              answer="Hexanal and Nonanal are saturated aldehydes produced by oxidative breakdown of alveolar cell membranes. When both exceed 1.5 standard deviations above the healthy baseline, the system flags active lipid peroxidation — a mechanistic hallmark of IPF."
+            />
+            <AccordionItem
+              question="Can I compare multiple samples?"
+              answer="Yes. The dashboard uses a tab-based interface. Each analysis opens in its own tab, so you can switch between results without losing any data. Tabs show the sample ID, timestamp, and a red/green dot indicating the GP flag status."
+            />
+            <AccordionItem
+              question="What about data privacy?"
+              answer="All processing happens on your local deployment. No patient data is transmitted to external servers. The platform is designed for on-premise or private cloud deployment in compliance with institutional data governance policies."
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ── CTA ── */}
+      <section
+        ref={ctaRef as React.RefObject<HTMLElement>}
+        className="section-reveal relative py-28 px-6 overflow-hidden"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-white pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full bg-blue-100/40 blur-3xl pointer-events-none" />
+        <div className="relative max-w-2xl mx-auto text-center">
+          <h2 className="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">Ready to analyse?</h2>
+          <p className="text-gray-500 mb-10 text-lg">
+            Upload a GC-MS breath sample and get a clinical risk report in under 30 seconds.
+          </p>
+          <div className="flex items-center justify-center gap-4">
+            <button
+              onClick={() => onNavigate('/login')}
+              className="group relative px-8 py-4 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-light transition-colors shadow-xl shadow-primary/25 overflow-hidden"
+            >
+              <span className="relative z-10 flex items-center gap-2">
+                Sign in to Dashboard
+                <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                </svg>
+              </span>
+              <span className="absolute inset-0 animate-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
+            </button>
+          </div>
+          <p className="mt-6 text-xs text-gray-400">Research use only · Not for clinical decision-making without expert review</p>
+        </div>
+      </section>
+
+      {/* ── Footer ── */}
+      <footer className="border-t border-gray-200 bg-gray-50 py-12 px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid sm:grid-cols-3 gap-8 mb-8">
+            {/* Brand */}
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23.693L5 14.5" />
+                </svg>
+                <span className="text-sm font-bold text-primary">PulmoBreath</span>
+              </div>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Research-to-clinic translation platform for IPF diagnosis support via GC-MS breath analysis.
+              </p>
+            </div>
+            {/* Literature */}
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Literature</p>
+              <ul className="space-y-1.5 text-xs text-gray-400">
+                <li>Yamada et al. 2017 — Lung</li>
+                <li>Moor et al. 2021 — Eur Respir J</li>
+                <li>Journal of Breath Research 2019</li>
+                <li>Owlstone 148 VOC Atlas</li>
+              </ul>
+            </div>
+            {/* Technical */}
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Technical</p>
+              <ul className="space-y-1.5 text-xs text-gray-400">
+                <li>20-compound VOC panel</li>
+                <li>Random Forest classifier (v3.0)</li>
+                <li>Monte Carlo synthetic cohorts</li>
+                <li>Per-laboratory calibration</li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-gray-200 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
+            <span>© 2026 PulmoBreath — Research use only. Not for clinical decision-making.</span>
+            <span className="flex items-center gap-4">
+              <span>FastAPI + React</span>
+              <span>·</span>
+              <span>scikit-learn</span>
+              <span>·</span>
+              <span>Tailwind CSS</span>
+            </span>
+          </div>
         </div>
       </footer>
     </div>
   )
 }
 
+/* ── Feature card ── */
 function FeatureCard({ step, title, description, icon }: {
-  step: string
-  title: string
-  description: string
-  icon: React.ReactNode
+  step: string; title: string; description: string; icon: React.ReactNode
 }) {
   return (
-    <div className="group bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-md hover:border-gray-300 transition-all">
+    <div className="group bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1 transition-all duration-300">
       <div className="flex items-start gap-4">
-        <div className="shrink-0 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-            {icon}
-          </svg>
+        <div className="shrink-0 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">{icon}</svg>
         </div>
         <div>
           <p className="text-[0.65rem] font-bold text-gray-300 uppercase tracking-widest mb-1">{step}</p>

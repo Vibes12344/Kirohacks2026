@@ -1,19 +1,33 @@
-"""IPF Classifier — weighted Logistic Regression with clinical coefficient constraints."""
+"""IPF Classifier — Random Forest trained on synthetic cohort data.
+
+Coefficient directions are grounded in clinical literature:
+  - Yamada et al. 2017: p-Cymene (negative), Acetoin (positive)
+  - Moor et al. 2021: Proline, Allysine (collagen breakdown), Hexanal/Nonanal (lipid peroxidation)
+
+The model is trained via pulmobreath/classifier/train.py and saved to data/ipf_model.joblib.
+If the model file is absent, a fallback logistic regression with literature-constrained
+coefficients is used (same behaviour as before, but clearly labelled as fallback).
+"""
 
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
+import joblib
 import numpy as np
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 
 from pulmobreath.models import ClassifierResult, NormalisedProfile
 
-MODEL_VERSION = "pulmobreath-lr-v2.0.0"
+MODEL_VERSION = "pulmobreath-rf-v3.0.0"
+FALLBACK_MODEL_VERSION = "pulmobreath-lr-fallback-v2.0.0"
+DEFAULT_MODEL_PATH = "data/ipf_model.joblib"
 
 # ---------------------------------------------------------------------------
 # Clinical coefficient directions (Yamada et al. 2017; Moor et al. 2021)
-# Negative = compound decreases in IPF; Positive = compound increases in IPF
+# These 15 compounds are the classifier's feature set.
 # ---------------------------------------------------------------------------
 CLINICAL_WEIGHTS: dict[str, float] = {
     "p-Cymene":         -0.82,   # Negative — decreases in IPF (Yamada 2017)
@@ -33,45 +47,73 @@ CLINICAL_WEIGHTS: dict[str, float] = {
     "Benzaldehyde":      0.22,   # Positive — aromatic amino acid oxidation
 }
 
-# Canonical feature order for the model
+# Canonical feature order — must match training order in train.py
 FEATURE_NAMES: list[str] = list(CLINICAL_WEIGHTS.keys())
 
 # Home monitoring: FVC drop multiplier (>10% over 3 days → 1.5x risk)
 FVC_DROP_THRESHOLD = 0.10
 FVC_RISK_MULTIPLIER = 1.5
 
+# Bootstrap CI settings
+N_BOOTSTRAP = 200
+BOOTSTRAP_SEED = 42
+
 
 class ModelLoadError(Exception):
-    """Raised when the model cannot be initialised."""
+    """Raised when the model cannot be loaded."""
     pass
 
 
-def _build_constrained_model() -> LogisticRegression:
-    """Build a LogisticRegression and inject clinically-constrained coefficients.
-
-    This bypasses fit() to enforce exact coefficient directions from
-    Yamada et al. (2017) and Moor et al. (2021).
-    """
+def _build_fallback_lr() -> LogisticRegression:
+    """Build a LogisticRegression with clinically-constrained coefficients as fallback."""
     model = LogisticRegression(solver="lbfgs", max_iter=1000)
-    # Inject pre-set coefficients — sklearn expects (1, n_features) for binary
-    model.classes_ = np.array([0, 1])  # 0=healthy, 1=IPF
+    model.classes_ = np.array([0, 1])
     model.coef_ = np.array([[CLINICAL_WEIGHTS[f] for f in FEATURE_NAMES]])
-    model.intercept_ = np.array([-0.5])  # Calibrated intercept
+    model.intercept_ = np.array([-0.5])
     return model
 
 
 class IPFClassifier:
-    """Scores normalised VOC profiles for IPF risk using weighted Logistic Regression.
+    """Scores normalised VOC profiles for IPF risk.
 
-    Coefficient directions are locked to clinical literature:
-      - p-Cymene: negative (decreases in IPF)
-      - Proline, Allysine: positive (collagen breakdown)
-      - Acetoin, Isoprene: positive (elevated in IPF)
+    Loads a trained RandomForest from model_path if available.
+    Falls back to a literature-constrained LogisticRegression if the model
+    file is absent (e.g. first run before training).
     """
 
-    def __init__(self, model_path: str | None = None) -> None:
-        self.model_version = MODEL_VERSION
-        self._model: LogisticRegression = _build_constrained_model()
+    def __init__(self, model_path: str = DEFAULT_MODEL_PATH) -> None:
+        self._model_path = model_path
+        self._using_fallback = False
+        self._load_model()
+
+    def _load_model(self) -> None:
+        path = Path(self._model_path)
+        if path.exists():
+            try:
+                self._model = joblib.load(path)
+                self.model_version = MODEL_VERSION
+                self._using_fallback = False
+                return
+            except Exception as e:
+                # Corrupt or incompatible model file — fall through to fallback
+                print(f"[IPFClassifier] Warning: could not load model from {path}: {e}")
+
+        # Fallback: use literature-constrained logistic regression
+        self._model = _build_fallback_lr()
+        self.model_version = FALLBACK_MODEL_VERSION
+        self._using_fallback = True
+        print(
+            f"[IPFClassifier] No trained model found at '{self._model_path}'. "
+            "Using fallback logistic regression. Run: python -m pulmobreath.classifier.train"
+        )
+
+    def reload(self) -> None:
+        """Reload the model from disk (useful after retraining)."""
+        self._load_model()
+
+    @property
+    def using_fallback(self) -> bool:
+        return self._using_fallback
 
     def predict(
         self,
@@ -83,14 +125,10 @@ class IPFClassifier:
         Parameters
         ----------
         profile : NormalisedProfile
-            Normalised compound concentrations.
+            Normalised compound concentrations (ppb).
         fvc_readings : list[float] | None
-            Optional list of recent FVC values (litres) over the last 3 days
+            Optional recent FVC values (litres) over the last 3 days
             for home-monitoring risk adjustment.
-
-        Returns
-        -------
-        ClassifierResult
         """
         compound_map = {c.compound_name: c.concentration_ppb for c in profile.compounds}
         missing_compounds = [n for n in FEATURE_NAMES if n not in compound_map]
@@ -100,7 +138,7 @@ class IPFClassifier:
             [[compound_map.get(n, 0.0) for n in FEATURE_NAMES]]
         )
 
-        # Logistic regression probability for IPF (class 1)
+        # Primary risk score
         proba = self._model.predict_proba(feature_vector)[0]
         risk_score = float(proba[1])
 
@@ -112,17 +150,28 @@ class IPFClassifier:
 
         risk_score = max(0.0, min(1.0, risk_score))
 
-        # Bootstrap CI via coefficient perturbation (±10% noise, 200 draws)
-        n_boot = 200
-        rng = np.random.RandomState(42)
-        boot_scores = np.empty(n_boot)
-        base_coef = self._model.coef_.copy()
-        for i in range(n_boot):
-            noise = 1.0 + rng.uniform(-0.10, 0.10, size=base_coef.shape)
-            self._model.coef_ = base_coef * noise
-            boot_scores[i] = self._model.predict_proba(feature_vector)[0][1]
-        # Restore original coefficients
-        self._model.coef_ = base_coef
+        # Bootstrap 95% CI
+        rng = np.random.RandomState(BOOTSTRAP_SEED)
+        boot_scores = np.empty(N_BOOTSTRAP)
+
+        if isinstance(self._model, RandomForestClassifier):
+            # For RF: subsample trees to get CI
+            trees = self._model.estimators_
+            n_trees = len(trees)
+            for i in range(N_BOOTSTRAP):
+                indices = rng.choice(n_trees, size=max(1, n_trees // 2), replace=False)
+                tree_probas = np.array([
+                    trees[j].predict_proba(feature_vector)[0][1] for j in indices
+                ])
+                boot_scores[i] = tree_probas.mean()
+        else:
+            # For LR fallback: coefficient perturbation ±10%
+            base_coef = self._model.coef_.copy()
+            for i in range(N_BOOTSTRAP):
+                noise = 1.0 + rng.uniform(-0.10, 0.10, size=base_coef.shape)
+                self._model.coef_ = base_coef * noise
+                boot_scores[i] = self._model.predict_proba(feature_vector)[0][1]
+            self._model.coef_ = base_coef
 
         ci_lower = float(np.clip(np.percentile(boot_scores, 2.5), 0.0, 1.0))
         ci_upper = float(np.clip(np.percentile(boot_scores, 97.5), 0.0, 1.0))

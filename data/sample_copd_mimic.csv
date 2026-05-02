@@ -1,0 +1,21 @@
+sample_id,compound_name,retention_time,peak_area
+S-COPD-MIMIC,Hexanal,5.23,2100
+S-COPD-MIMIC,Nonanal,8.14,1900
+S-COPD-MIMIC,Heptanal,6.31,1500
+S-COPD-MIMIC,Octanal,7.02,1700
+S-COPD-MIMIC,Pentanal,4.85,1900
+S-COPD-MIMIC,Acetaldehyde,2.11,31000
+S-COPD-MIMIC,Acetone,3.04,780000
+S-COPD-MIMIC,Isoprene,2.52,210000
+S-COPD-MIMIC,Ethanol,2.81,230000
+S-COPD-MIMIC,Dimethyl sulfide,3.55,4800
+S-COPD-MIMIC,2-Ethylhexanol,9.22,1300
+S-COPD-MIMIC,Cyclohexanone,7.53,750
+S-COPD-MIMIC,Benzaldehyde,6.84,1100
+S-COPD-MIMIC,Decanal,9.81,1600
+S-COPD-MIMIC,2-Pentylfuran,8.52,600
+S-COPD-MIMIC,Toluene,4.01,22000
+S-COPD-MIMIC,Styrene,5.55,3500
+S-COPD-MIMIC,Methanol,1.52,210000
+S-COPD-MIMIC,Carbon disulfide,3.22,3800
+S-COPD-MIMIC,Limonene,7.83,7500

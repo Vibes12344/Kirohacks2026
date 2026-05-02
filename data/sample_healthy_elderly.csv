@@ -1,0 +1,21 @@
+sample_id,compound_name,retention_time,peak_area
+S-HEALTHY-ELD,Hexanal,5.23,1400
+S-HEALTHY-ELD,Nonanal,8.14,1100
+S-HEALTHY-ELD,Heptanal,6.31,950
+S-HEALTHY-ELD,Octanal,7.02,1050
+S-HEALTHY-ELD,Pentanal,4.85,1200
+S-HEALTHY-ELD,Acetaldehyde,2.11,4800
+S-HEALTHY-ELD,Acetone,3.04,310000
+S-HEALTHY-ELD,Isoprene,2.52,95000
+S-HEALTHY-ELD,Ethanol,2.81,105000
+S-HEALTHY-ELD,Dimethyl sulfide,3.55,480
+S-HEALTHY-ELD,2-Ethylhexanol,9.22,750
+S-HEALTHY-ELD,Cyclohexanone,7.53,380
+S-HEALTHY-ELD,Benzaldehyde,6.84,650
+S-HEALTHY-ELD,Decanal,9.81,850
+S-HEALTHY-ELD,2-Pentylfuran,8.52,280
+S-HEALTHY-ELD,Toluene,4.01,7200
+S-HEALTHY-ELD,Styrene,5.55,850
+S-HEALTHY-ELD,Methanol,1.52,115000
+S-HEALTHY-ELD,Carbon disulfide,3.22,550
+S-HEALTHY-ELD,Limonene,7.83,13500

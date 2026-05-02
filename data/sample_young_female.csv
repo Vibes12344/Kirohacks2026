@@ -1,0 +1,21 @@
+sample_id,compound_name,retention_time,peak_area
+S-YF-CTRL,Hexanal,5.23,900
+S-YF-CTRL,Nonanal,8.14,750
+S-YF-CTRL,Heptanal,6.31,620
+S-YF-CTRL,Octanal,7.02,680
+S-YF-CTRL,Pentanal,4.85,800
+S-YF-CTRL,Acetaldehyde,2.11,3200
+S-YF-CTRL,Acetone,3.04,260000
+S-YF-CTRL,Isoprene,2.52,110000
+S-YF-CTRL,Ethanol,2.81,88000
+S-YF-CTRL,Dimethyl sulfide,3.55,310
+S-YF-CTRL,2-Ethylhexanol,9.22,520
+S-YF-CTRL,Cyclohexanone,7.53,250
+S-YF-CTRL,Benzaldehyde,6.84,420
+S-YF-CTRL,Decanal,9.81,600
+S-YF-CTRL,2-Pentylfuran,8.52,180
+S-YF-CTRL,Toluene,4.01,6500
+S-YF-CTRL,Styrene,5.55,700
+S-YF-CTRL,Methanol,1.52,95000
+S-YF-CTRL,Carbon disulfide,3.22,380
+S-YF-CTRL,Limonene,7.83,16000
