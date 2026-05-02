@@ -13,6 +13,7 @@ The platform is designed as a Python backend service (FastAPI) with a React fron
 - **Dual-audience output**: a single Clinical Report artefact serves both pulmonologists (technical detail) and GPs (one-sentence action).
 - **Schema-driven validation**: the Biomarker Schema is the single source of truth for compound definitions, units, and pathway annotations.
 - **Separation of concerns**: ingestion, normalisation, atlas lookup, classification, and report generation are independent, testable components.
+- **MCP Knowledge Bridge**: the VOC Atlas is exposed as a local MCP server so the agent and hooks can query population baselines through a standardised tool interface, demonstrating the architectural pattern for future live Owlstone Atlas integration.
 
 ---
 
@@ -26,7 +27,9 @@ flowchart TD
     B --> C[Sample Upload Hook\nEvent Dispatcher]
     C --> D[Ingestion & Validation\nGCMSIngestor]
     D --> E[Normaliser\nVOCNormaliser]
-    E --> F[VOC Atlas\nBaselineLookup]
+    E --> F[BaselineLookup\nAtlas Client]
+    F -->|MCP tool call| MCP[VOC Atlas MCP Server\nmcp/voc_atlas_server.py]
+    MCP -->|query_baseline\nquery_stratum\nlist_compounds| O[VOC Atlas\nSQLite / JSON]
     F --> G[Classifier\nIPFClassifier]
     G --> H[Report Generator\nClinicalReportBuilder]
     H --> I[PDF Renderer\nWeasyPrint]
@@ -38,8 +41,8 @@ flowchart TD
     M[Biomarker Schema\nbiomarker_schema.json] -->|Validates compounds| D
     M -->|Pathway annotations| H
     N[Laboratory Registry\nSQLite] -->|Calibration baseline| E
-    O[VOC Atlas\nSQLite / JSON] -->|Population baselines| F
     P[Cohort Generator\nMonte Carlo] -->|Synthetic training data| G
+    AGENT[Kiro Agent / Hooks] -->|MCP tool calls| MCP
 ```
 
 ### Component Layers
@@ -50,7 +53,8 @@ flowchart TD
 | Hook | `hooks/sample_upload_hook.py` | Event dispatch on upload, depth check, audit logging |
 | Ingestion | `ingestion/gcms_ingestor.py` | CSV parsing, column validation, schema matching |
 | Normalisation | `normalisation/voc_normaliser.py` | Per-lab calibration factor application, ppb conversion |
-| Atlas | `atlas/baseline_lookup.py` | Demographic stratum lookup, z-score computation |
+| **MCP Server** | **`mcp/voc_atlas_server.py`** | **Exposes VOC Atlas as MCP tools; queryable by agent, hooks, and BaselineLookup** |
+| Atlas Client | `atlas/baseline_lookup.py` | Calls MCP tools to retrieve stratum baselines; computes z-scores |
 | Classification | `classifier/ipf_classifier.py` | Risk score + CI computation, deterministic inference |
 | Report | `report/clinical_report_builder.py` | Dual-audience report assembly, PDF + JSON rendering |
 | Schema | `schema/biomarker_schema.py` | Schema loading, validation, pathway annotation lookup |
@@ -101,12 +105,103 @@ class VOCNormaliser:
         """
 ```
 
-### 3. BaselineLookup (VOC Atlas)
+### 3. VOC Atlas MCP Server
 
-Queries the VOC Atlas for the matching demographic stratum and computes z-scores.
+The VOC Atlas is exposed as a **local MCP server** (`mcp/voc_atlas_server.py`) using the `fastmcp` library. This is the Knowledge Bridge — it sits between the SQLite/JSON atlas data and any consumer (the `BaselineLookup` component, the Kiro agent, and agent hooks). It demonstrates the architectural pattern for future live Owlstone VOC Atlas integration without requiring access to the proprietary API.
+
+The server is registered in `.kiro/settings/mcp.json` so Kiro can call its tools directly during agent-driven analysis.
+
+**MCP Tools exposed:**
+
+```python
+@mcp.tool()
+def query_baseline(
+    compound_name: str,
+    age_band: str,          # e.g. "40-49", "50-59"
+    sex: str,               # "male" | "female" | "not-specified"
+    smoking_status: str,    # "never" | "former" | "current"
+) -> BaselineResult:
+    """
+    Return the healthy-population baseline (mean, std, stratum_id) for a single
+    compound in the specified demographic stratum.
+    Falls back to nearest stratum if exact match absent; records fallback in result.
+    """
+
+@mcp.tool()
+def query_profile_zscores(
+    compounds: list[dict],  # [{"compound_name": str, "concentration_ppb": float}, ...]
+    age_band: str,
+    sex: str,
+    smoking_status: str,
+) -> list[CompoundZScore]:
+    """
+    Batch z-score computation for a full normalised VOC profile against the atlas.
+    Returns one CompoundZScore per compound, including direction annotation.
+    """
+
+@mcp.tool()
+def list_compounds() -> list[str]:
+    """
+    Return the list of all compound names present in the VOC Atlas.
+    Used by the agent to verify atlas coverage against the VOC_Panel.
+    """
+
+@mcp.tool()
+def get_atlas_metadata() -> AtlasMetadata:
+    """
+    Return atlas version, source whitepaper references, available strata,
+    and last-updated timestamp.
+    """
+```
+
+**MCP configuration** (`.kiro/settings/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "voc-atlas": {
+      "command": "uvx",
+      "args": ["python", "mcp/voc_atlas_server.py"],
+      "env": {
+        "VOC_ATLAS_DB_PATH": "data/voc_atlas.db",
+        "FASTMCP_LOG_LEVEL": "ERROR"
+      },
+      "disabled": false,
+      "autoApprove": ["query_baseline", "query_profile_zscores", "list_compounds", "get_atlas_metadata"]
+    }
+  }
+}
+```
+
+**Atlas data model** (SQLite schema):
+
+```sql
+CREATE TABLE atlas_baselines (
+    id            INTEGER PRIMARY KEY,
+    compound_name TEXT NOT NULL,
+    age_band      TEXT NOT NULL,   -- "40-49", "50-59", etc.
+    sex           TEXT NOT NULL,   -- "male", "female", "not-specified"
+    smoking_status TEXT NOT NULL,  -- "never", "former", "current"
+    mean_ppb      REAL NOT NULL,
+    std_ppb       REAL NOT NULL,
+    source_ref    TEXT NOT NULL,   -- whitepaper citation
+    stratum_id    TEXT NOT NULL    -- composite key string for audit logging
+);
+```
+
+The atlas is seeded from public Owlstone whitepapers and Journal of Breath Research population data. It is **not** a live connection to Owlstone's proprietary Atlas — it is a local knowledge base that proves the architectural pattern works end-to-end.
+
+---
+
+### 4. BaselineLookup (Atlas Client)
+
+Queries the VOC Atlas **via MCP tool calls** (not direct SQLite) and computes z-scores. This decouples the pipeline from the storage layer — swapping the local atlas for a live Owlstone connection in future requires only updating the MCP server, not the client.
 
 ```python
 class BaselineLookup:
+    def __init__(self, mcp_client: MCPClient):
+        self.mcp = mcp_client  # connects to voc-atlas MCP server
+
     def lookup(
         self,
         profile: NormalisedProfile,
@@ -114,13 +209,14 @@ class BaselineLookup:
         audit_log: AuditLog,
     ) -> AtlasResult:
         """
-        Match stratum by age_band, sex, smoking_status.
-        Fall back to nearest stratum if exact match absent; record fallback in audit log.
-        Compute z-score per compound: (concentration - baseline_mean) / baseline_std.
+        Calls mcp.query_profile_zscores() with the full normalised profile
+        and patient demographics.
+        Records fallback usage and stratum match in audit log.
+        Returns AtlasResult with z-scores, directions, and stratum metadata.
         """
 ```
 
-### 4. IPFClassifier
+### 5. IPFClassifier
 
 Scores the normalised VOC profile and returns a risk score with confidence interval.
 
@@ -139,7 +235,7 @@ class IPFClassifier:
 
 The classifier is a scikit-learn `RandomForestClassifier` with `random_state` fixed. The model is serialised with `joblib` and loaded at startup. The `model_version` string is embedded in every `ClassifierResult`.
 
-### 5. ClinicalReportBuilder
+### 6. ClinicalReportBuilder
 
 Assembles the dual-audience Clinical Report from all upstream results.
 
@@ -160,7 +256,7 @@ class ClinicalReportBuilder:
         """
 ```
 
-### 6. CohortGenerator
+### 7. CohortGenerator
 
 Monte Carlo synthetic cohort generator for classifier training data.
 
@@ -179,7 +275,7 @@ class CohortGenerator:
         """
 ```
 
-### 7. BiomarkerSchema
+### 8. BiomarkerSchema
 
 Loads and validates `biomarker_schema.json`; provides compound lookups and pathway annotations.
 
@@ -192,7 +288,7 @@ class BiomarkerSchema:
     def is_lipid_peroxidation_panel(self, name: str) -> bool: ...
 ```
 
-### 8. SampleUploadHook
+### 9. SampleUploadHook
 
 Event handler that fires on file upload, checks sample depth, and dispatches the pipeline.
 
@@ -208,7 +304,7 @@ class SampleUploadHook:
         """
 ```
 
-### 9. AuditLog
+### 10. AuditLog
 
 Append-only structured event log.
 
@@ -492,6 +588,14 @@ class AuditEvent(BaseModel):
 
 ---
 
+### Property 16: MCP Atlas Round-Trip Consistency
+
+*For any* compound in the VOC_Panel and any valid demographic stratum, calling `query_baseline` via the MCP server and then calling `query_profile_zscores` with a concentration equal to the returned `mean_ppb` SHALL produce a z-score of exactly 0.0 (within floating-point tolerance).
+
+**Validates: Requirements 3.2, 3.4 — confirms MCP tool outputs are internally consistent with the z-score formula**
+
+---
+
 ## Error Handling
 
 ### Ingestion Errors
@@ -589,6 +693,7 @@ Each test is tagged with a comment in the format:
 | P13: Schema Validation | `tests/test_schema_validation.py` | `st.builds(CompoundDefinition, ...)` with missing fields |
 | P14: Audit Log Completeness | `tests/test_audit_log.py` | `st.builds(UploadEvent, ...)` |
 | P15: Pulmonologist Report Completeness | `tests/test_report_completeness.py` | `st.builds(ClinicalReport, ...)` |
+| P16: MCP Atlas Round-Trip Consistency | `tests/test_mcp_atlas_roundtrip.py` | `st.sampled_from(VOC_PANEL)` × `st.builds(PatientDemographics, ...)` |
 
 ### Unit Tests
 
@@ -606,8 +711,12 @@ Unit tests focus on:
 ### Integration Tests
 
 - End-to-end pipeline: upload CSV → Clinical Report (PDF + JSON) within 60 s.
+- **MCP server**: `query_baseline` returns correct mean/std for a known compound/stratum pair from the seeded atlas.
+- **MCP server**: `query_profile_zscores` returns a z-score list matching manual calculation for a synthetic profile.
+- **MCP server**: `list_compounds` returns all 20 VOC_Panel compounds.
+- **MCP server**: `get_atlas_metadata` returns version, source references, and available strata.
+- **MCP fallback**: querying an absent stratum returns the nearest available stratum and sets `fallback_used = True`.
 - Laboratory registry: calibration baseline retrieval from SQLite.
-- VOC Atlas: stratum query and fallback from SQLite.
 - Audit log: all pipeline events recorded and queryable by sample ID.
 
 ### Performance Tests

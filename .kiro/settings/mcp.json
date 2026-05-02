@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "voc-atlas": {
+      "command": "python",
+      "args": ["mcp/voc_atlas_server.py"],
+      "env": {
+        "VOC_ATLAS_DB_PATH": "data/voc_atlas.db",
+        "FASTMCP_LOG_LEVEL": "ERROR"
+      },
+      "disabled": false,
+      "autoApprove": ["query_baseline", "query_profile_zscores", "list_compounds", "get_atlas_metadata"]
+    }
+  }
+}

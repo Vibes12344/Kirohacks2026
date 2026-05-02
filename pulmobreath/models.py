@@ -217,6 +217,21 @@ class HookResult(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Normalisation result
+# ---------------------------------------------------------------------------
+
+class NormalisationError(BaseModel):
+    code: str
+    message: str
+    lab_id: Optional[str] = None
+
+
+class NormalisationResult(BaseModel):
+    profile: Optional[NormalisedProfile] = None
+    error: Optional[NormalisationError] = None
+
+
+# ---------------------------------------------------------------------------
 # API error envelope
 # ---------------------------------------------------------------------------
 
