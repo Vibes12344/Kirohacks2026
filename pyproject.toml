@@ -1,0 +1,37 @@
+[project]
+name = "pulmobreath"
+version = "0.1.0"
+description = "Research-to-clinic translation platform for IPF diagnosis support via GC-MS breath analysis"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+    "pydantic==2.10.4",
+    "scikit-learn==1.6.1",
+    "joblib==1.4.2",
+    "numpy==2.2.1",
+    "pandas==2.2.3",
+    "jsonschema==4.23.0",
+    "weasyprint==63.1",
+    "jinja2==3.1.5",
+    "python-multipart==0.0.20",
+    "aiosqlite==0.20.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "hypothesis==6.122.3",
+    "httpx==0.28.1",
+    "pytest-asyncio==0.25.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["pulmobreath*"]
+
+[project.scripts]
+generate-cohort = "pulmobreath.cohort.cohort_generator:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

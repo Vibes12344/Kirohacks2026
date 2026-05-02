@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1e40af;
+  --color-primary-light: #3b82f6;
+  --color-elevated: #dc2626;
+  --color-elevated-bg: #fef2f2;
+  --color-within-range: #16a34a;
+  --color-within-range-bg: #f0fdf4;
+  --color-reduced: #2563eb;
+  --color-reduced-bg: #eff6ff;
+  --color-gp-referral: #991b1b;
+  --color-gp-referral-bg: #fef2f2;
+  --color-gp-routine: #166534;
+  --color-gp-routine-bg: #f0fdf4;
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900
+           transition-shadow
+           focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary;
+  }
+}

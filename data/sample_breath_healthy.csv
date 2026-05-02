@@ -1,0 +1,21 @@
+sample_id,compound_name,retention_time,peak_area
+S-TEST-002,Hexanal,5.23,1500
+S-TEST-002,Nonanal,8.14,1200
+S-TEST-002,Heptanal,6.31,1000
+S-TEST-002,Octanal,7.02,1100
+S-TEST-002,Pentanal,4.85,1300
+S-TEST-002,Acetaldehyde,2.11,5000
+S-TEST-002,Acetone,3.04,300000
+S-TEST-002,Isoprene,2.52,100000
+S-TEST-002,Ethanol,2.81,100000
+S-TEST-002,Dimethyl sulfide,3.55,500
+S-TEST-002,2-Ethylhexanol,9.22,800
+S-TEST-002,Cyclohexanone,7.53,400
+S-TEST-002,Benzaldehyde,6.84,700
+S-TEST-002,Decanal,9.81,900
+S-TEST-002,2-Pentylfuran,8.52,300
+S-TEST-002,Toluene,4.01,7500
+S-TEST-002,Styrene,5.55,900
+S-TEST-002,Methanol,1.52,120000
+S-TEST-002,Carbon disulfide,3.22,600
+S-TEST-002,Limonene,7.83,12000

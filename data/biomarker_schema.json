@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0.0",
+  "compounds": [
+    {
+      "compound_name": "Hexanal",
+      "cas_number": "66-25-1",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lipid peroxidation — saturated aldehyde",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021; J Breath Res 2019"
+    },
+    {
+      "compound_name": "Nonanal",
+      "cas_number": "124-19-6",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lipid peroxidation — saturated aldehyde",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021; J Breath Res 2019"
+    },
+    {
+      "compound_name": "Heptanal",
+      "cas_number": "111-71-7",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lipid peroxidation — aldehyde",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Octanal",
+      "cas_number": "124-13-0",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lipid peroxidation — aldehyde",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Pentanal",
+      "cas_number": "110-62-3",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lipid peroxidation — aldehyde",
+      "unit": "ppb",
+      "literature_source": "J Breath Res 2019"
+    },
+    {
+      "compound_name": "Acetaldehyde",
+      "cas_number": "75-07-0",
+      "expected_direction": "elevated",
+      "pathway_annotation": "oxidative stress — ethanol metabolism",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Acetone",
+      "cas_number": "67-64-1",
+      "expected_direction": "elevated",
+      "pathway_annotation": "ketone body metabolism — beta-oxidation",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021; J Breath Res 2019"
+    },
+    {
+      "compound_name": "Isoprene",
+      "cas_number": "78-79-5",
+      "expected_direction": "reduced",
+      "pathway_annotation": "mevalonate pathway — cholesterol biosynthesis",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Ethanol",
+      "cas_number": "64-17-5",
+      "expected_direction": "elevated",
+      "pathway_annotation": "gut microbiome fermentation",
+      "unit": "ppb",
+      "literature_source": "J Breath Res 2019"
+    },
+    {
+      "compound_name": "Dimethyl sulfide",
+      "cas_number": "75-18-3",
+      "expected_direction": "elevated",
+      "pathway_annotation": "sulfur amino acid metabolism",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "2-Ethylhexanol",
+      "cas_number": "104-76-7",
+      "expected_direction": "elevated",
+      "pathway_annotation": "plasticiser contamination / oxidative stress marker",
+      "unit": "ppb",
+      "literature_source": "J Breath Res 2019"
+    },
+    {
+      "compound_name": "Cyclohexanone",
+      "cas_number": "108-94-1",
+      "expected_direction": "elevated",
+      "pathway_annotation": "cyclohexane oxidation — hepatic metabolism",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Benzaldehyde",
+      "cas_number": "100-52-7",
+      "expected_direction": "elevated",
+      "pathway_annotation": "aromatic amino acid oxidation",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Decanal",
+      "cas_number": "112-31-2",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lipid peroxidation — long-chain aldehyde",
+      "unit": "ppb",
+      "literature_source": "J Breath Res 2019"
+    },
+    {
+      "compound_name": "2-Pentylfuran",
+      "cas_number": "3777-69-3",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lipid peroxidation — furan derivative",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Toluene",
+      "cas_number": "108-88-3",
+      "expected_direction": "unchanged",
+      "pathway_annotation": "exogenous exposure marker",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Styrene",
+      "cas_number": "100-42-5",
+      "expected_direction": "unchanged",
+      "pathway_annotation": "exogenous exposure marker",
+      "unit": "ppb",
+      "literature_source": "J Breath Res 2019"
+    },
+    {
+      "compound_name": "Methanol",
+      "cas_number": "67-56-1",
+      "expected_direction": "elevated",
+      "pathway_annotation": "pectin metabolism — gut microbiome",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Carbon disulfide",
+      "cas_number": "75-15-0",
+      "expected_direction": "elevated",
+      "pathway_annotation": "gut microbiome — sulfur metabolism",
+      "unit": "ppb",
+      "literature_source": "J Breath Res 2019"
+    },
+    {
+      "compound_name": "Limonene",
+      "cas_number": "5989-27-5",
+      "expected_direction": "reduced",
+      "pathway_annotation": "terpene metabolism — dietary / hepatic clearance",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    }
+  ]
+}
