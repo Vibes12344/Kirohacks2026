@@ -92,10 +92,10 @@
     {
       "compound_name": "Isoprene",
       "cas_number": "78-79-5",
-      "expected_direction": "reduced",
+      "expected_direction": "elevated",
       "pathway_annotation": "mevalonate pathway — cholesterol biosynthesis",
       "unit": "ppb",
-      "literature_source": "Moor et al. 2021"
+      "literature_source": "Yamada et al. 2017; Moor et al. 2021"
     },
     {
       "compound_name": "Ethanol",

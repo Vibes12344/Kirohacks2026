@@ -1,9 +1,15 @@
-"""VOC Normaliser — applies per-laboratory calibration factors."""
+"""VOC Normaliser — applies per-laboratory calibration factors.
+
+All healthy-population baseline values used for provenance annotation are
+loaded from data/biomarker_metadata.json via MetadataRegistry.
+No ppb values are hardcoded in this module.
+"""
 
 from __future__ import annotations
 
 from datetime import datetime
 
+from pulmobreath.atlas.baseline_lookup import METADATA_REGISTRY
 from pulmobreath.audit.audit_log import AuditLog
 from pulmobreath.models import NormalisedCompound, NormalisedProfile, RawSample
 
@@ -41,7 +47,12 @@ class LabRegistry:
 
 
 class VOCNormaliser:
-    """Applies per-laboratory calibration and converts peak areas to ppb."""
+    """Applies per-laboratory calibration and converts peak areas to ppb.
+
+    After conversion, each NormalisedCompound is annotated with whether its
+    healthy-population baseline is estimated or literature-verified, sourced
+    from MetadataRegistry (data/biomarker_metadata.json).
+    """
 
     def normalise(
         self,
@@ -64,6 +75,11 @@ class VOCNormaliser:
 
         for row in raw_sample.rows:
             concentration_ppb = row.peak_area * factor
+
+            # Look up provenance from MetadataRegistry — no hardcoded values
+            spec = METADATA_REGISTRY.get_baseline(row.compound_name)
+            baseline_estimated = spec.estimated if spec is not None else True
+
             compounds.append(
                 NormalisedCompound(
                     compound_name=row.compound_name,
@@ -79,6 +95,10 @@ class VOCNormaliser:
             lab_id=lab_id,
             calibration_factor=factor,
             normalisation_timestamp=now.isoformat(),
+            compounds_with_estimated_baseline=sum(
+                1 for c in compounds
+                if (METADATA_REGISTRY.get_baseline(c.compound_name) or type('', (), {'estimated': True})()).estimated
+            ),
         )
 
         return NormalisedProfile(

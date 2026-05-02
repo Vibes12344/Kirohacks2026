@@ -226,17 +226,19 @@ class TestAtlasError:
 class TestZScoreResults:
     def test_compound_without_baseline_is_skipped(self):
         atlas = BaselineLookup()
-        # Only Hexanal has a baseline; Nonanal does not
+        # Only Hexanal has a stratum baseline; use a compound absent from
+        # both the stratum AND the MetadataRegistry to confirm skip behaviour.
         atlas.add_stratum(_make_stratum(
             baselines=[BaselineEntry(compound_name="Hexanal", mean=1.5, std=0.7)],
         ))
-        profile = _make_profile({"Hexanal": 3.0, "Nonanal": 2.0})
+        # "SYNTHETIC_UNKNOWN" is not in the registry or the stratum
+        profile = _make_profile({"Hexanal": 3.0, "SYNTHETIC_UNKNOWN": 2.0})
         demographics = _make_demographics()
         audit = AuditLog()
         result = atlas.lookup(profile, demographics, audit)
         names = [z.compound_name for z in result.z_scores]
         assert "Hexanal" in names
-        assert "Nonanal" not in names
+        assert "SYNTHETIC_UNKNOWN" not in names
 
     def test_z_score_direction_annotation_is_set(self):
         atlas = BaselineLookup()

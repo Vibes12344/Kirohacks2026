@@ -20,6 +20,8 @@ class CompoundDefinition(BaseModel):
     pathway_annotation: str
     unit: str
     literature_source: str
+    estimated: bool = False
+    data_provenance: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
@@ -156,6 +158,8 @@ class CompoundStats(BaseModel):
     ipf_std: float
     healthy_mean: float
     healthy_std: float
+    estimated: bool = False
+    data_provenance: Optional[str] = None
 
 
 class CohortConfig(BaseModel):

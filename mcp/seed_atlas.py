@@ -88,39 +88,44 @@ SOURCE_REFS: dict[str, str] = {
 }
 
 # ---------------------------------------------------------------------------
-# Synthetic healthy-population baseline values (mean_ppb, std_ppb) per compound.
-#
-# These values are derived from published literature ranges for healthy
-# non-IPF adults.  Where exact published values are available they are used;
-# otherwise reasonable synthetic values are generated that are consistent with
-# the clinical direction annotations in biomarker_metadata.json.
-#
-# The atlas stores *healthy-population* baselines — i.e. the reference range
-# for a person without IPF.  IPF patients deviate from these baselines.
+# Healthy-population baseline values loaded from data/biomarker_metadata.json.
+# Falls back to inline values if the file is absent or a compound is missing.
 # ---------------------------------------------------------------------------
-_BASE_HEALTHY: dict[str, tuple[float, float]] = {
-    # (mean_ppb, std_ppb) for a healthy adult
-    "p-Cymene":        (0.80, 0.25),   # higher in healthy (reduced in IPF)
-    "Acetoin":         (0.30, 0.10),   # lower in healthy (elevated in IPF)
-    "Isoprene":        (80.0, 20.0),   # major endogenous VOC; lower in healthy
-    "Proline":         (0.20, 0.07),   # lower in healthy (elevated in IPF)
-    "Allysine":        (0.15, 0.05),   # lower in healthy (elevated in IPF)
-    "Hexanal":         (1.20, 0.40),   # lower in healthy (elevated in IPF)
-    "Nonanal":         (0.90, 0.30),   # lower in healthy (elevated in IPF)
-    "Heptanal":        (0.60, 0.20),   # lower in healthy (elevated in IPF)
-    "Octanal":         (0.50, 0.18),   # lower in healthy (elevated in IPF)
-    "Pentanal":        (0.40, 0.15),   # lower in healthy (elevated in IPF)
-    "Acetaldehyde":    (5.00, 1.50),   # lower in healthy (elevated in IPF)
-    "Acetone":         (300.0, 80.0),  # major endogenous ketone; lower in healthy
-    "Dimethyl sulfide":(0.25, 0.08),   # lower in healthy (elevated in IPF)
-    "Cyclohexanone":   (0.18, 0.06),   # lower in healthy (elevated in IPF)
-    "Benzaldehyde":    (0.12, 0.04),   # lower in healthy (elevated in IPF)
-    "Ethanol":         (20.0, 6.0),    # lower in healthy (elevated in IPF)
-    "2-Ethylhexanol":  (0.35, 0.12),   # lower in healthy (elevated in IPF)
-    "Decanal":         (0.45, 0.15),   # lower in healthy (elevated in IPF)
-    "2-Pentylfuran":   (0.22, 0.07),   # lower in healthy (elevated in IPF)
-    "Limonene":        (1.50, 0.45),   # higher in healthy (reduced in IPF)
+_METADATA_PATH = Path(__file__).resolve().parent.parent / "data" / "biomarker_metadata.json"
+
+_FALLBACK_HEALTHY: dict[str, tuple[float, float]] = {
+    "p-Cymene": (2.5, 0.9), "Acetoin": (1.0, 0.5), "Isoprene": (99.3, 45.0),
+    "Proline": (2.0, 0.8), "Allysine": (1.2, 0.5), "Hexanal": (1.5, 0.7),
+    "Nonanal": (1.2, 0.6), "Heptanal": (1.0, 0.5), "Octanal": (1.1, 0.5),
+    "Pentanal": (1.3, 0.6), "Acetaldehyde": (5.0, 2.0), "Acetone": (477.0, 200.0),
+    "Dimethyl sulfide": (0.5, 0.3), "Cyclohexanone": (0.4, 0.2),
+    "Benzaldehyde": (0.7, 0.3), "Ethanol": (100.0, 40.0),
+    "2-Ethylhexanol": (0.8, 0.4), "Decanal": (0.9, 0.4),
+    "2-Pentylfuran": (0.3, 0.2), "Limonene": (12.0, 4.0),
 }
+
+
+def _load_base_healthy() -> dict[str, tuple[float, float]]:
+    """Load (mean_ppb, std_ppb) per compound from biomarker_metadata.json."""
+    if not _METADATA_PATH.exists():
+        return dict(_FALLBACK_HEALTHY)
+    with _METADATA_PATH.open("r", encoding="utf-8") as f:
+        metadata = json.load(f)
+    result: dict[str, tuple[float, float]] = {}
+    for entry in metadata.get("biomarkers", []):
+        name = entry.get("compound_name")
+        mean = entry.get("healthy_mean_ppb")
+        std = entry.get("healthy_std_ppb")
+        if name and mean is not None and std is not None:
+            result[name] = (float(mean), float(std))
+    # Fill gaps
+    for name, vals in _FALLBACK_HEALTHY.items():
+        if name not in result:
+            result[name] = vals
+    return result
+
+
+_BASE_HEALTHY: dict[str, tuple[float, float]] = _load_base_healthy()
 
 # Stratum-level modifiers: small adjustments to reflect demographic variation.
 # Format: (age_band, sex, smoking_status) -> (mean_multiplier, std_multiplier)

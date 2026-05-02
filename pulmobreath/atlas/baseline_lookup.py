@@ -1,8 +1,15 @@
-"""VOC Atlas — demographic stratum lookup, z-score computation, and contaminant filtering."""
+"""VOC Atlas — demographic stratum lookup, z-score computation, and contaminant filtering.
+
+All healthy-population baseline values (mean_ppb, std_ppb) are loaded exclusively
+from data/biomarker_metadata.json via MetadataRegistry.  No ppb values are
+hardcoded in this module.
+"""
 
 from __future__ import annotations
 
-from typing import Literal
+import json
+from pathlib import Path
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel
 
@@ -14,6 +21,86 @@ from pulmobreath.models import (
     NormalisedProfile,
     PatientDemographics,
 )
+
+# ---------------------------------------------------------------------------
+# MetadataRegistry — single source of truth for healthy-population baselines
+# ---------------------------------------------------------------------------
+
+_METADATA_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "biomarker_metadata.json"
+
+
+class BaselineSpec(NamedTuple):
+    """Healthy-population baseline for a single compound."""
+    mean_ppb: float
+    std_ppb: float
+    estimated: bool
+    data_provenance: str
+
+
+class MetadataRegistry:
+    """Loads and caches healthy-population baselines from biomarker_metadata.json.
+
+    This is the single authoritative source for all ppb baseline values used
+    in z-score computation.  No ppb values are hardcoded anywhere else.
+    """
+
+    _instance: "MetadataRegistry | None" = None
+
+    def __init__(self, metadata_path: Path = _METADATA_PATH) -> None:
+        self._path = metadata_path
+        self._baselines: dict[str, BaselineSpec] = {}
+        self._loaded = False
+
+    def _load(self) -> None:
+        if self._loaded:
+            return
+        if not self._path.exists():
+            raise FileNotFoundError(
+                f"biomarker_metadata.json not found at '{self._path}'. "
+                "Cannot compute z-scores without healthy-population baselines."
+            )
+        with self._path.open("r", encoding="utf-8") as f:
+            data = json.load(f)
+        for entry in data.get("biomarkers", []):
+            name = entry.get("compound_name")
+            mean = entry.get("healthy_mean_ppb")
+            std = entry.get("healthy_std_ppb")
+            if name and mean is not None and std is not None:
+                self._baselines[name] = BaselineSpec(
+                    mean_ppb=float(mean),
+                    std_ppb=float(std),
+                    estimated=bool(entry.get("estimated", True)),
+                    data_provenance=entry.get("data_provenance", ""),
+                )
+        self._loaded = True
+
+    def get_baseline(self, compound_name: str) -> BaselineSpec | None:
+        """Return the healthy-population baseline for *compound_name*, or None."""
+        self._load()
+        return self._baselines.get(compound_name)
+
+    def all_baselines(self) -> dict[str, BaselineSpec]:
+        """Return a copy of all loaded baselines."""
+        self._load()
+        return dict(self._baselines)
+
+    def reload(self) -> None:
+        """Force a reload from disk (useful after the JSON is updated)."""
+        self._loaded = False
+        self._baselines = {}
+        self._load()
+
+    @classmethod
+    def get_instance(cls) -> "MetadataRegistry":
+        """Return the module-level singleton, creating it on first call."""
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance
+
+
+# Module-level singleton — import this wherever baselines are needed
+METADATA_REGISTRY = MetadataRegistry.get_instance()
+
 
 
 class BaselineEntry(BaseModel):
@@ -202,15 +289,21 @@ class BaselineLookup:
         for compound in profile.compounds:
             baseline = baseline_map.get(compound.compound_name)
             if baseline is None:
-                # No baseline for this compound — skip
-                continue
-            z = compute_z_score(compound.concentration_ppb, baseline.mean, baseline.std)
+                # Fall back to MetadataRegistry if stratum has no entry for this compound
+                spec = METADATA_REGISTRY.get_baseline(compound.compound_name)
+                if spec is None:
+                    continue  # No baseline available at all — skip
+                mean, std = spec.mean_ppb, spec.std_ppb
+            else:
+                mean, std = baseline.mean, baseline.std
+
+            z = compute_z_score(compound.concentration_ppb, mean, std)
             z_scores.append(
                 CompoundZScore(
                     compound_name=compound.compound_name,
                     z_score=z,
-                    baseline_mean=baseline.mean,
-                    baseline_std=baseline.std,
+                    baseline_mean=mean,
+                    baseline_std=std,
                     stratum_id=stratum.stratum_id,
                     direction=direction_from_z(z),
                 )

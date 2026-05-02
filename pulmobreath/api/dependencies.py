@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -14,38 +15,57 @@ from pulmobreath.schema.biomarker_schema import BiomarkerSchema, VOC_PANEL_NAMES
 
 _pipeline: PulmoBreathPipeline | None = None
 
+_METADATA_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "biomarker_metadata.json"
 
-def _build_default_atlas(schema: BiomarkerSchema) -> BaselineLookup:
-    """Build a default VOC Atlas with representative healthy-population baselines."""
-    atlas = BaselineLookup()
 
-    # Default healthy baselines (derived from literature)
-    default_baselines = {
-        "p-Cymene": (2.5, 0.9),
-        "Acetoin": (1.0, 0.5),
-        "Proline": (2.0, 0.8),
-        "Allysine": (1.2, 0.5),
-        "Hexanal": (1.5, 0.7),
-        "Nonanal": (1.2, 0.6),
-        "Heptanal": (1.0, 0.5),
-        "Octanal": (1.1, 0.5),
-        "Pentanal": (1.3, 0.6),
-        "Acetaldehyde": (5.0, 2.0),
-        "Acetone": (300.0, 80.0),
-        "Isoprene": (100.0, 30.0),
-        "Ethanol": (100.0, 40.0),
-        "Dimethyl sulfide": (0.5, 0.3),
-        "2-Ethylhexanol": (0.8, 0.4),
-        "Cyclohexanone": (0.4, 0.2),
-        "Benzaldehyde": (0.7, 0.3),
-        "Decanal": (0.9, 0.4),
-        "2-Pentylfuran": (0.3, 0.2),
-        "Toluene": (7.5, 3.0),
-        "Styrene": (0.9, 0.5),
-        "Methanol": (120.0, 45.0),
-        "Carbon disulfide": (0.6, 0.3),
+def _load_baselines_from_metadata() -> dict[str, tuple[float, float]]:
+    """Load healthy-population baselines from data/biomarker_metadata.json.
+
+    Returns a dict of {compound_name: (healthy_mean_ppb, healthy_std_ppb)}.
+    Falls back to a minimal hardcoded set if the file is missing or a compound
+    is absent from the metadata.
+    """
+    _FALLBACK: dict[str, tuple[float, float]] = {
+        "p-Cymene": (2.5, 0.9), "Acetoin": (1.0, 0.5), "Proline": (2.0, 0.8),
+        "Allysine": (1.2, 0.5), "Hexanal": (1.5, 0.7), "Nonanal": (1.2, 0.6),
+        "Heptanal": (1.0, 0.5), "Octanal": (1.1, 0.5), "Pentanal": (1.3, 0.6),
+        "Acetaldehyde": (5.0, 2.0), "Acetone": (477.0, 200.0),
+        "Isoprene": (99.3, 45.0), "Ethanol": (100.0, 40.0),
+        "Dimethyl sulfide": (0.5, 0.3), "2-Ethylhexanol": (0.8, 0.4),
+        "Cyclohexanone": (0.4, 0.2), "Benzaldehyde": (0.7, 0.3),
+        "Decanal": (0.9, 0.4), "2-Pentylfuran": (0.3, 0.2),
+        "Toluene": (7.5, 3.0), "Styrene": (0.9, 0.5),
+        "Methanol": (120.0, 45.0), "Carbon disulfide": (0.6, 0.3),
         "Limonene": (12.0, 4.0),
     }
+
+    if not _METADATA_PATH.exists():
+        return _FALLBACK
+
+    with _METADATA_PATH.open("r", encoding="utf-8") as f:
+        metadata = json.load(f)
+
+    baselines: dict[str, tuple[float, float]] = {}
+    for entry in metadata.get("biomarkers", []):
+        name = entry.get("compound_name")
+        mean = entry.get("healthy_mean_ppb")
+        std = entry.get("healthy_std_ppb")
+        if name and mean is not None and std is not None:
+            baselines[name] = (float(mean), float(std))
+
+    # Fill any gaps with fallback values
+    for name, values in _FALLBACK.items():
+        if name not in baselines:
+            baselines[name] = values
+
+    return baselines
+
+
+def _build_default_atlas(schema: BiomarkerSchema) -> BaselineLookup:
+    """Build a default VOC Atlas loaded from biomarker_metadata.json."""
+    atlas = BaselineLookup()
+
+    default_baselines = _load_baselines_from_metadata()
 
     baselines = [
         BaselineEntry(compound_name=name, mean=mean, std=std)

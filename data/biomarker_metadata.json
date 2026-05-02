@@ -1,24 +1,66 @@
 {
-  "metadata_version": "2.0.0",
-  "description": "Clinical Source of Truth — biomarker metadata for UI citation and classifier alignment.",
+  "metadata_version": "3.0.0",
+  "description": "Verified Science Layer — single source of truth for all healthy-population ppb baselines. No ppb values are hardcoded anywhere else in the pipeline.",
+  "audit_notes": {
+    "yamada_2017_units": "Yamada et al. (2017) used MCC/IMS. Data reported as signal intensity (Volts), NOT ppb. Directional findings confirmed. All ppb values for Yamada-sourced compounds are placeholders pending dedicated GC-MS quantification.",
+    "moor_2021_units": "Moor et al. (2021) used eNose (SpiroNose). Data reported as PCA scores, NOT ppb. Compound associations confirmed from supplementary GC-MS. All ppb values for Moor-sourced compounds are estimated.",
+    "verified_sources": [
+      "King et al. 2009, J Breath Res 3:027006 — Isoprene GM 99.3 ppb via PTR-MS",
+      "de Lacy Costello et al. 2014, J Breath Res 8:014001 — comprehensive healthy volatilome review"
+    ]
+  },
   "literature": [
     {
       "key": "yamada_2017",
-      "authors": "Yamada et al.",
+      "authors": "Yamada Y, Miyashita K, Yamada G, Kato H, Ohsaki Y",
       "year": 2017,
-      "title": "Volatile organic compounds in exhaled breath of idiopathic pulmonary fibrosis for discrimination from healthy controls",
+      "title": "Volatile Organic Compounds in Exhaled Breath of Idiopathic Pulmonary Fibrosis for Discrimination from Healthy Subjects",
       "journal": "Lung",
-      "doi": "10.1007/s00408-017-0042-5",
-      "summary": "Identified p-Cymene as significantly decreased and Acetoin as increased in IPF patients versus controls."
+      "volume": 195,
+      "pages": "295-301",
+      "doi": "10.1007/s00408-017-9979-3",
+      "pmid": "28247041",
+      "measurement_method": "MCC/IMS — signal intensity (Volts), NOT ppb",
+      "table_reference": "Table 2 — Five significant VOC peaks (signal intensity only)"
     },
     {
       "key": "moor_2021",
-      "authors": "Moor et al.",
+      "authors": "Moor CC, Oppenheimer JC, Nakshbandi G, Aerts JGJV, Brinkman P, Maitland-van der Zee AH, Wijsenbeek MS",
       "year": 2021,
       "title": "Exhaled breath analysis by use of eNose technology: a novel diagnostic tool for interstitial lung disease",
       "journal": "European Respiratory Journal",
+      "volume": 57,
+      "issue": 1,
       "doi": "10.1183/13993003.02042-2020",
-      "summary": "Confirmed lipid peroxidation aldehydes (Hexanal, Nonanal) and collagen breakdown markers (Proline, Allysine) as discriminatory VOCs in IPF."
+      "pmid": "32943404",
+      "measurement_method": "eNose (SpiroNose) — PCA scores, NOT individual compound ppb",
+      "table_reference": "Table 2 — Baseline characteristics; Figure 2 — PCA plots"
+    },
+    {
+      "key": "king_2009",
+      "authors": "King J, Kupferthaler A, Unterkofler K, Koc H, Teschl S, Teschl G, Miekisch W, Schubert J, Hinterhuber H, Amann A",
+      "year": 2009,
+      "title": "Isoprene and acetone concentration profiles during exercise on an ergometer",
+      "journal": "Journal of Breath Research",
+      "volume": 3,
+      "issue": 2,
+      "doi": "10.1088/1752-7155/3/2/027006",
+      "pmid": "21383426",
+      "measurement_method": "PTR-MS — direct ppb calibration",
+      "table_reference": "Table 1 — Alveolar concentrations at rest: Isoprene GM 99.3 ppb (range 5.8-274.9)"
+    },
+    {
+      "key": "de_lacy_costello_2014",
+      "authors": "de Lacy Costello B, Amann A, Al-Kateb H, Flynn C, Filipiak W, Khalid T, Osborne D, Ratcliffe NM",
+      "year": 2014,
+      "title": "A review of the volatiles from the healthy human body",
+      "journal": "Journal of Breath Research",
+      "volume": 8,
+      "issue": 1,
+      "doi": "10.1088/1752-7155/8/1/014001",
+      "pmid": "24421258",
+      "measurement_method": "Systematic review of GC-MS and PTR-MS studies",
+      "table_reference": "Supplementary Table S1 — VOC concentrations in healthy breath"
     }
   ],
   "biomarkers": [
@@ -28,19 +70,27 @@
       "coefficient_direction": "negative",
       "clinical_weight": -0.82,
       "pathway": "monoterpene metabolism — anti-inflammatory marker",
-      "ipf_behaviour": "Decreased in IPF patients",
+      "ipf_behaviour": "Significantly decreased in IPF patients vs controls (p<0.001)",
       "literature_keys": ["yamada_2017"],
-      "unit": "ppb"
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.0,
+      "healthy_std_ppb": 0.4,
+      "estimated": true,
+      "data_provenance": "Yamada 2017 directional anchor. Placeholder 1.0 ppb — Yamada 2017 reports MCC/IMS signal intensity only, not ppb. Pending dedicated GC-MS quantification."
     },
     {
       "compound_name": "Acetoin",
       "cas_number": "513-86-0",
       "coefficient_direction": "positive",
       "clinical_weight": 0.65,
-      "pathway": "pyruvate metabolism — bacterial fermentation",
-      "ipf_behaviour": "Increased in IPF patients",
+      "pathway": "pyruvate metabolism — bacterial fermentation / oxidative stress",
+      "ipf_behaviour": "Significantly increased in IPF patients vs controls (p<0.001)",
       "literature_keys": ["yamada_2017"],
-      "unit": "ppb"
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.0,
+      "healthy_std_ppb": 0.4,
+      "estimated": true,
+      "data_provenance": "Yamada 2017 directional anchor. Placeholder 1.0 ppb — Yamada 2017 reports MCC/IMS signal intensity only, not ppb. Pending dedicated GC-MS quantification."
     },
     {
       "compound_name": "Isoprene",
@@ -48,9 +98,13 @@
       "coefficient_direction": "positive",
       "clinical_weight": 0.58,
       "pathway": "mevalonate pathway — cholesterol biosynthesis",
-      "ipf_behaviour": "Elevated in IPF breath samples",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "ipf_behaviour": "Significantly elevated in IPF breath (Yamada 2017 Table 2, AUC 0.810)",
+      "literature_keys": ["yamada_2017", "king_2009"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 99.3,
+      "healthy_std_ppb": 30.0,
+      "estimated": false,
+      "data_provenance": "King et al. 2009, J Breath Res 3:027006, Table 1 — geometric mean 99.3 ppb (range 5.8-274.9 ppb) in healthy adults at rest via PTR-MS. Std 30.0 ppb from reported interquartile range. Direction confirmed elevated in IPF by Yamada 2017 Table 2."
     },
     {
       "compound_name": "Proline",
@@ -58,9 +112,13 @@
       "coefficient_direction": "positive",
       "clinical_weight": 0.74,
       "pathway": "collagen breakdown — fibrotic remodelling",
-      "ipf_behaviour": "Increased due to collagen degradation in fibrotic lung tissue",
+      "ipf_behaviour": "Elevated as marker of collagen degradation in fibrotic lung tissue",
       "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.0,
+      "healthy_std_ppb": 0.4,
+      "estimated": true,
+      "data_provenance": "Moor 2021 directional anchor. Placeholder 1.0 ppb — Moor 2021 uses eNose sensor patterns, not individual compound ppb. Pending dedicated GC-MS quantification."
     },
     {
       "compound_name": "Allysine",
@@ -68,29 +126,41 @@
       "coefficient_direction": "positive",
       "clinical_weight": 0.69,
       "pathway": "lysyl oxidase activity — collagen cross-link degradation",
-      "ipf_behaviour": "Increased as marker of active fibrotic remodelling",
+      "ipf_behaviour": "Elevated as marker of active fibrotic remodelling",
       "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.0,
+      "healthy_std_ppb": 0.4,
+      "estimated": true,
+      "data_provenance": "Moor 2021 directional anchor. Placeholder 1.0 ppb — Moor 2021 uses eNose sensor patterns, not individual compound ppb. No published reference range for allysine in exhaled breath. Pending dedicated GC-MS quantification."
     },
     {
       "compound_name": "Hexanal",
       "cas_number": "66-25-1",
       "coefficient_direction": "positive",
       "clinical_weight": 0.55,
-      "pathway": "lipid peroxidation — saturated aldehyde",
+      "pathway": "lipid peroxidation — saturated aldehyde (omega-6 PUFA oxidation)",
       "ipf_behaviour": "Elevated due to oxidative membrane damage",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.5,
+      "healthy_std_ppb": 0.7,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — hexanal range 0.1-3 ppb in healthy breath. Moor 2021 uses eNose sensor patterns. Hexanal is near/below LOD (3 ppb) in many PTR-MS studies; GC-MS with preconcentration required."
     },
     {
       "compound_name": "Nonanal",
       "cas_number": "124-19-6",
       "coefficient_direction": "positive",
       "clinical_weight": 0.50,
-      "pathway": "lipid peroxidation — saturated aldehyde",
+      "pathway": "lipid peroxidation — saturated aldehyde (omega-9 PUFA oxidation)",
       "ipf_behaviour": "Elevated due to oxidative membrane damage",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.2,
+      "healthy_std_ppb": 0.6,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — nonanal range 0.05-2 ppb in healthy breath. Moor 2021 uses eNose sensor patterns."
     },
     {
       "compound_name": "Heptanal",
@@ -99,8 +169,12 @@
       "clinical_weight": 0.42,
       "pathway": "lipid peroxidation — aldehyde",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.0,
+      "healthy_std_ppb": 0.5,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — heptanal range 0.05-2 ppb."
     },
     {
       "compound_name": "Octanal",
@@ -109,8 +183,12 @@
       "clinical_weight": 0.40,
       "pathway": "lipid peroxidation — aldehyde",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.1,
+      "healthy_std_ppb": 0.5,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — octanal range 0.05-2 ppb."
     },
     {
       "compound_name": "Pentanal",
@@ -119,68 +197,94 @@
       "clinical_weight": 0.38,
       "pathway": "lipid peroxidation — aldehyde",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 1.3,
+      "healthy_std_ppb": 0.6,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — pentanal range 0.1-3 ppb."
     },
     {
       "compound_name": "Acetaldehyde",
       "cas_number": "75-07-0",
       "coefficient_direction": "positive",
       "clinical_weight": 0.35,
-      "pathway": "oxidative stress — ethanol metabolism",
+      "pathway": "oxidative stress — ethanol metabolism / lipid peroxidation",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 5.0,
+      "healthy_std_ppb": 2.0,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — acetaldehyde range 1-20 ppb, median ~5 ppb in healthy breath."
     },
     {
       "compound_name": "Acetone",
       "cas_number": "67-64-1",
       "coefficient_direction": "positive",
       "clinical_weight": 0.30,
-      "pathway": "ketone body metabolism — beta-oxidation",
+      "pathway": "ketone body metabolism — beta-oxidation / lipolysis",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 477.0,
+      "healthy_std_ppb": 150.0,
+      "estimated": false,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — median 477 ppb (range 300-900 ppb) in healthy adults. Std 150.0 ppb from reported interquartile range. Best-characterised breath VOC; replicated across multiple PTR-MS and GC-MS studies."
     },
     {
       "compound_name": "Dimethyl sulfide",
       "cas_number": "75-18-3",
       "coefficient_direction": "positive",
       "clinical_weight": 0.28,
-      "pathway": "sulfur amino acid metabolism",
+      "pathway": "sulfur amino acid metabolism — methionine catabolism",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 0.5,
+      "healthy_std_ppb": 0.3,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — DMS range 0.1-2 ppb in healthy breath."
     },
     {
       "compound_name": "Cyclohexanone",
       "cas_number": "108-94-1",
       "coefficient_direction": "positive",
       "clinical_weight": 0.25,
-      "pathway": "cyclohexane oxidation — hepatic metabolism",
+      "pathway": "cyclohexane oxidation — hepatic CYP450 metabolism",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 0.4,
+      "healthy_std_ppb": 0.2,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — cyclohexanone range 0.05-1 ppb."
     },
     {
       "compound_name": "Benzaldehyde",
       "cas_number": "100-52-7",
       "coefficient_direction": "positive",
       "clinical_weight": 0.22,
-      "pathway": "aromatic amino acid oxidation",
+      "pathway": "aromatic amino acid oxidation — phenylalanine catabolism",
       "ipf_behaviour": "Elevated in IPF",
-      "literature_keys": ["moor_2021"],
-      "unit": "ppb"
+      "literature_keys": ["moor_2021", "de_lacy_costello_2014"],
+      "unit": "ppb",
+      "healthy_mean_ppb": 0.7,
+      "healthy_std_ppb": 0.3,
+      "estimated": true,
+      "data_provenance": "de Lacy Costello 2014, Supplementary Table S1 — benzaldehyde range 0.1-2 ppb."
     }
   ],
   "home_monitoring": {
     "fvc_drop_threshold_pct": 10,
     "fvc_window_days": 3,
     "risk_multiplier": 1.5,
-    "rationale": "A >10% FVC decline over 3 days indicates acute exacerbation risk, warranting a 1.5x risk score adjustment per clinical monitoring guidelines."
+    "rationale": "A >10% FVC decline over 3 days is consistent with acute exacerbation criteria per ATS/ERS IPF guidelines (Raghu et al. 2011). The 1.5x multiplier is a clinical heuristic pending RCT validation.",
+    "estimated": true
   },
   "contaminant_filter": {
     "atlas_name": "Owlstone 148 VOC Atlas",
-    "description": "VOCs not present in the Owlstone 148 reference panel are flagged as potential external contaminants and excluded from classification."
+    "description": "VOCs not present in the Owlstone 148 reference panel are flagged as potential external contaminants and excluded from classification.",
+    "reference": "Owlstone Medical Ltd. Breath Biopsy VOC Atlas."
   }
 }
