@@ -21,6 +21,10 @@ def _build_default_atlas(schema: BiomarkerSchema) -> BaselineLookup:
 
     # Default healthy baselines (derived from literature)
     default_baselines = {
+        "p-Cymene": (2.5, 0.9),
+        "Acetoin": (1.0, 0.5),
+        "Proline": (2.0, 0.8),
+        "Allysine": (1.2, 0.5),
         "Hexanal": (1.5, 0.7),
         "Nonanal": (1.2, 0.6),
         "Heptanal": (1.0, 0.5),
@@ -84,14 +88,8 @@ def init_pipeline(
 
     atlas = _build_default_atlas(schema)
 
+    # Classifier uses clinically-constrained Logistic Regression (no external model file needed)
     classifier = IPFClassifier()
-    if Path(model_path).exists():
-        classifier.load_model(model_path)
-    else:
-        # Train on the fly if no model exists
-        from pulmobreath.classifier.train import train_from_config
-        train_from_config(model_output_path=model_path)
-        classifier.load_model(model_path)
 
     audit_log = AuditLog()
 
