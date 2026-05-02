@@ -108,7 +108,7 @@ def main() -> None:
         sys.exit(1)
 
     Path(args.output).write_text(csv_content)
-    print(f"Generated {args.n * 2} samples ({args.n} IPF + {args.n} healthy) → {args.output}")
+    print(f"Generated {args.n * 2} samples ({args.n} IPF + {args.n} healthy) -> {args.output}")
 
 
 if __name__ == "__main__":

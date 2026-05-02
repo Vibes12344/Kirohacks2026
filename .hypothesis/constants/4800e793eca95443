@@ -1,0 +1,4 @@
+# file: C:\Users\Garga\Kirohacks2026\pulmobreath\schema\biomarker_schema.py
+# hypothesis_version: 6.152.4
+
+['$schema', '2-Ethylhexanol', '2-Pentylfuran', 'Acetaldehyde', 'Acetoin', 'Acetone', 'Allysine', 'Benzaldehyde', 'BiomarkerSchema', 'Carbon disulfide', 'Cyclohexanone', 'Decanal', 'Dimethyl sulfide', 'Ethanol', 'Heptanal', 'Hexanal', 'Isoprene', 'Limonene', 'Methanol', 'No schema loaded.', 'Nonanal', 'Octanal', 'Pentanal', 'Proline', 'Styrene', 'Toluene', 'additionalProperties', 'array', 'cas_number', 'compound_name', 'compounds', 'description', 'elevated', 'enum', 'expected_direction', 'items', 'literature_source', 'minLength', 'null', 'object', 'p-Cymene', 'pathway_annotation', 'properties', 'r', 'reduced', 'required', 'schema_version', 'string', 'title', 'type', 'unchanged', 'unit']

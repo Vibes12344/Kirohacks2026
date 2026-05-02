@@ -76,9 +76,16 @@ class PulmoBreathPipeline:
         assert ingest_result.sample is not None
 
         # Step 3: Normalise
-        normalised = self.normaliser.normalise(
-            ingest_result.sample, self.lab_registry, self.audit_log
-        )
+        try:
+            normalised = self.normaliser.normalise(
+                ingest_result.sample, self.lab_registry, self.audit_log
+            )
+        except Exception as exc:
+            return None, HookResult(
+                success=False,
+                message=f"Normalisation failed: {exc}",
+                sample_id=upload_event.sample_id,
+            )
 
         # Step 4: Contaminant filter (Owlstone 148 VOC Atlas)
         contaminant_flags = validate_contaminants(normalised, self.audit_log)
