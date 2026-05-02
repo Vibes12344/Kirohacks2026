@@ -97,6 +97,7 @@ class ClassifierResult(BaseModel):
     missing_compounds: list[str] = []
     degraded_confidence: bool = False
     contaminant_flags: list[ContaminantFlag] = []
+    cap_warnings: list[str] = []
     inference_timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 
