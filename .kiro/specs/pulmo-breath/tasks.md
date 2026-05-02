@@ -271,6 +271,77 @@ Implement the PulmoBreath IPF diagnosis-support platform as a Python/FastAPI bac
 - [x] 19. Final checkpoint — full test suite
   - Ensure all tests pass (unit, property-based, integration, performance), ask the user if questions arise.
 
+- [ ] 20. Pydantic models for screening and turnaround
+  - Add to `pulmobreath/models.py`: `ScreeningChecklist`, `ScreeningResult`, `ReferralOrder`, `TurnaroundRecord`, `SLABreachEvent`, `TurnaroundDashboard`, `TurnaroundError`
+  - Ensure all models derive from `pydantic.BaseModel` with strict field types matching the design
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 12.1, 12.2, 12.3_
+
+- [ ] 21. ScreeningService — eligibility checklist and referral order
+  - Implement `pulmobreath/screening/screening_service.py`: `ScreeningService.evaluate(checklist, audit_log)` evaluates all four criteria (age ≥ 40, smoking/exposure, symptom duration ≥ 3 months, no confirmed alternative diagnosis), generates `ReferralOrder` when eligible, records checklist event in audit log regardless of outcome
+  - Implement `ScreeningService.create_referral_order(checklist, urgency)` returning a pre-populated `ReferralOrder`
+  - Add `POST /screening/evaluate` and `POST /screening/referral` API endpoints to `pulmobreath/api/routes.py`
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7_
+
+  - [ ] 21.1 Write property test for screening eligibility determinism (Property 17)
+    - **Property 17: Screening Eligibility Determinism**
+    - Use `st.builds(ScreeningChecklist, ...)` with arbitrary valid inputs; evaluate the checklist twice with identical inputs; assert `eligible` and `failed_criteria` are identical both times
+    - **Validates: Requirements 11.2, 11.3**
+
+  - [ ] 21.2 Write unit tests for ScreeningService
+    - Test all four criteria individually: age < 40 → `failed_criteria` contains `"age"`
+    - Test no smoking history AND no occupational exposure → `failed_criteria` contains `"smoking_or_exposure"`
+    - Test symptom duration < 3 months → `failed_criteria` contains `"symptom_duration"`
+    - Test alternative diagnosis confirmed → `failed_criteria` contains `"alternative_diagnosis"`
+    - Test all criteria met → `eligible=True`, `referral_order` is populated with correct patient/GP/lab IDs
+    - Test audit log entry is written for every checklist evaluation (eligible and ineligible)
+    - Test `POST /screening/evaluate` returns 200 with `ScreeningResult` JSON
+    - Test `POST /screening/referral` returns 201 with `ReferralOrder` JSON when eligible
+    - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7_
+
+- [ ] 22. TurnaroundTracker — SLA timestamp tracking and breach detection
+  - Implement `pulmobreath/turnaround/turnaround_tracker.py`: `TurnaroundTracker.record_collection(sample_id, collected_at)`, `record_delivery(sample_id, delivered_at)` (computes duration, checks SLA, emits `SLABreachEvent` if breached), `get_turnaround(sample_id)`, `get_dashboard(days=30)`
+  - Persist `TurnaroundRecord` entries to a SQLite table `turnaround_records` in `data/turnaround.db`
+  - Wire `record_collection` into the `SampleUploadHook` (called when upload event is received with a `sample_collection_timestamp`)
+  - Wire `record_delivery` into the notification service (called when `ClinicalReport` is delivered to GP)
+  - Add `GET /turnaround/{sample_id}` and `GET /turnaround/dashboard` API endpoints
+  - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7_
+
+  - [ ] 22.1 Write property test for turnaround duration non-negativity (Property 18)
+    - **Property 18: Turnaround Duration Non-Negativity**
+    - Use `st.datetimes()` to generate `collection` and `delivery` timestamps where `delivery >= collection`; assert computed `turnaround_hours >= 0.0`
+    - Also assert that attempting to record a delivery timestamp before collection raises `TurnaroundError`
+    - **Validates: Requirements 12.8**
+
+  - [ ] 22.2 Write unit tests for TurnaroundTracker
+    - Test `record_collection` persists timestamp and is retrievable via `get_turnaround`
+    - Test `record_delivery` computes correct `turnaround_hours` for a known collection/delivery pair
+    - Test standard SLA breach (turnaround > 24 h) emits `SLABreachEvent` with correct fields
+    - Test urgent SLA breach (turnaround > 4 h) emits `SLABreachEvent` with `sla_threshold_hours=4`
+    - Test delivery before collection raises `TurnaroundError`
+    - Test `get_dashboard` returns correct median, p95, breach count, and breach rate for a known set of records
+    - Test `GET /turnaround/{sample_id}` returns `TurnaroundRecord` JSON
+    - Test `GET /turnaround/dashboard` returns `TurnaroundDashboard` JSON with all required fields
+    - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7_
+
+- [ ] 23. React frontend — screening checklist and turnaround status
+  - Add `frontend/src/pages/ScreeningPage.tsx`: render the 8-field `ScreeningChecklist` form (age, smoking history, occupational exposure, symptom duration, alternative diagnosis, patient ID, GP ID, urgency); submit to `POST /screening/evaluate`; display `ScreeningResult` — show `ReferralOrder` confirmation on success or plain-language failed-criteria list on failure
+  - Add `frontend/src/pages/TurnaroundPage.tsx`: render the turnaround dashboard (`TurnaroundDashboard`) showing median, p95, breach count, and breach rate for the last 30 days; add a sample lookup field that calls `GET /turnaround/{sample_id}` and displays the `TurnaroundRecord`
+  - Add navigation links to both pages in `frontend/src/App.tsx`
+  - Ensure both pages meet WCAG 2.1 Level AA contrast requirements
+  - _Requirements: 11.1, 11.2, 11.3, 11.6, 12.7_
+
+  - [ ] 23.1 Write UI tests for screening and turnaround pages
+    - Test `ScreeningPage` renders all 8 fields
+    - Test submitting a passing checklist displays a `ReferralOrder` confirmation with order ID
+    - Test submitting a failing checklist displays plain-language failed-criteria explanation and no order ID
+    - Test `TurnaroundPage` renders dashboard with median, p95, breach count, and breach rate
+    - Test sample lookup field calls correct API and displays `TurnaroundRecord`
+    - Test WCAG 2.1 Level AA colour contrast on both pages using axe-core
+    - _Requirements: 11.1, 11.2, 11.3, 11.6, 12.7_
+
+- [ ] 24. Final checkpoint — Requirements 11 & 12
+  - Ensure all tests pass for tasks 20–23, ask the user if questions arise.
+
 ---
 
 ## Notes

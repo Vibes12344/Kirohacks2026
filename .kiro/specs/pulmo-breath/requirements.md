@@ -28,6 +28,11 @@ The core clinical problem PulmoBreath addresses is a ~2-year average delay in IP
 - **HRCT**: High-Resolution Computed Tomography — the imaging modality used to confirm IPF diagnosis after a positive GP_Flag.
 - **FeNO**: Fractional exhaled Nitric Oxide — an existing breath test that measures upper-airway inflammation but does not capture the alveolar zone relevant to IPF.
 - **z-score**: A normalised deviation value expressing how many standard deviations a measurement lies from the population mean in the VOC_Atlas.
+- **Screening_Checklist**: A structured set of GP-facing eligibility criteria (age, smoking history, symptom duration, prior misdiagnosis) used to decide whether to order a breath test for a patient presenting with unexplained breathlessness.
+- **Referral_Order**: A platform-generated, pre-populated request for a GC-MS breath test, created when a patient passes the Screening_Checklist, addressed to the submitting laboratory.
+- **Turnaround_SLA**: The maximum elapsed time from breath sample collection to Clinical_Report delivery to the requesting GP, defined as 24 hours for standard submissions and 4 hours for urgent submissions.
+- **Sample_Collection_Timestamp**: The datetime at which the breath sample was physically collected from the patient, recorded in the uploaded GC-MS file or entered manually at upload time.
+- **Report_Delivery_Timestamp**: The datetime at which the completed Clinical_Report is made available to the requesting GP via the platform notification service.
 
 ---
 
@@ -179,3 +184,36 @@ The core clinical problem PulmoBreath addresses is a ~2-year average delay in IP
 4. THE Platform SHALL display a visual indicator (colour-coded badge) for each compound in the Pulmonologist_Report indicating whether the measurement is elevated, within range, or reduced relative to the VOC_Atlas baseline.
 5. THE Platform SHALL be operable on a screen with a minimum width of 1024 pixels without horizontal scrolling.
 6. THE Platform SHALL meet WCAG 2.1 Level AA colour contrast requirements for all text elements in the Clinical_Report panel.
+
+---
+
+### Requirement 11: GP-Facing Screening and Breath Test Ordering
+
+**User Story:** As a GP, I want a structured screening checklist and a one-click referral order, so that I can identify patients who should have a breath test and request one without needing specialist knowledge of GC-MS or IPF diagnostic criteria.
+
+#### Acceptance Criteria
+
+1. THE Platform SHALL provide a Screening_Checklist UI accessible to GPs, presenting the following eligibility criteria for breath test ordering: patient age ≥ 40, smoking history (ever-smoker or occupational exposure), unexplained breathlessness or dry cough persisting ≥ 3 months, and absence of a confirmed alternative diagnosis (e.g. COPD, asthma, heart failure).
+2. WHEN a GP completes the Screening_Checklist and all eligibility criteria are met, THE Platform SHALL generate a Referral_Order pre-populated with the patient identifier, GP identifier, submitting laboratory, and a standard urgency flag (standard / urgent).
+3. WHEN a GP completes the Screening_Checklist and one or more eligibility criteria are not met, THE Platform SHALL display a plain-language explanation of which criteria were not satisfied and SHALL NOT generate a Referral_Order.
+4. THE Referral_Order SHALL be transmissible to the laboratory as a structured JSON payload via the platform API, eliminating manual fax or phone referral steps.
+5. THE Platform SHALL record the Screening_Checklist responses, the GP identifier, the patient identifier, and the checklist completion timestamp in the audit log for every completed checklist, regardless of outcome.
+6. THE Platform SHALL display the Screening_Checklist in a single-page layout completable within 2 minutes, with no more than 8 input fields.
+7. WHEN a Referral_Order is generated, THE Platform SHALL notify the submitting laboratory within 60 seconds via the same notification service used for pipeline completion events.
+
+---
+
+### Requirement 12: End-to-End Turnaround SLA
+
+**User Story:** As a GP, I want to receive the Clinical_Report on the same day I order the breath test for urgent cases, so that I can act on the result within the same patient episode rather than waiting for a follow-up appointment.
+
+#### Acceptance Criteria
+
+1. THE Platform SHALL record a Sample_Collection_Timestamp for every uploaded GC-MS file, either parsed from the file metadata or entered manually by the lab technician at upload time.
+2. THE Platform SHALL record a Report_Delivery_Timestamp for every completed Clinical_Report at the moment the report is made available to the requesting GP.
+3. THE Platform SHALL compute and store the turnaround duration as `Report_Delivery_Timestamp − Sample_Collection_Timestamp` for every sample, and expose this value in the audit log and in the Clinical_Report metadata.
+4. FOR standard submissions, THE Platform SHALL complete the full pipeline (ingestion → normalisation → classification → report delivery) within 24 hours of the Sample_Collection_Timestamp.
+5. FOR urgent submissions (flagged at Referral_Order creation), THE Platform SHALL complete the full pipeline within 4 hours of the Sample_Collection_Timestamp and SHALL notify the requesting GP immediately upon report availability.
+6. IF the turnaround duration exceeds the applicable SLA threshold (24 hours for standard, 4 hours for urgent), THE Platform SHALL automatically alert the platform operator and the submitting laboratory with the sample identifier, the elapsed time, and the SLA threshold that was breached.
+7. THE Platform SHALL expose a turnaround dashboard accessible to platform operators showing, for the preceding 30 days: median turnaround time, 95th-percentile turnaround time, SLA breach count, and breach rate as a percentage of total submissions.
+8. FOR ALL samples where a Sample_Collection_Timestamp and Report_Delivery_Timestamp are both recorded, the computed turnaround duration SHALL be non-negative (turnaround correctness property).

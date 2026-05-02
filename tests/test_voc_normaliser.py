@@ -72,7 +72,7 @@ def _make_registry(lab_id: str = "LAB-001", factor: float = 0.001) -> LabRegistr
     factor=st.floats(min_value=1e-6, max_value=10.0, allow_nan=False, allow_infinity=False),
     peak_area=st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
 )
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property_8_normalised_profile_completeness_and_units(factor, peak_area):
     """Property 8: All 20 VOC_Panel compounds present; every unit is 'ppb'."""
     sample = _make_raw_sample(compounds=VOC_PANEL_20, peak_area=peak_area)

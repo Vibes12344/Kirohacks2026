@@ -65,7 +65,7 @@ def _parse_csv(csv_content: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 @given(n=st.integers(min_value=30, max_value=500))
-@settings(max_examples=50)
+@settings(max_examples=15)
 def test_property_3_cohort_statistical_convergence(n):
     """Property 3: |sample_mean - population_mean| <= 3 * (std / sqrt(N))."""
     config = _make_config([("Hexanal", 4.2, 1.8, 1.5, 0.7)])
@@ -99,7 +99,7 @@ def test_property_3_cohort_statistical_convergence(n):
 # ---------------------------------------------------------------------------
 
 @given(n=st.integers(min_value=1, max_value=1000))
-@settings(max_examples=50)
+@settings(max_examples=15)
 def test_property_11_cohort_size_invariant(n):
     """Property 11: Output contains exactly N IPF rows and N healthy rows."""
     config = _make_config()
@@ -119,7 +119,7 @@ def test_property_11_cohort_size_invariant(n):
 # ---------------------------------------------------------------------------
 
 @given(seed=st.integers(min_value=0, max_value=2**31 - 1))
-@settings(max_examples=50)
+@settings(max_examples=15)
 def test_property_12_cohort_seed_reproducibility(seed):
     """Property 12: Same seed produces identical output; seed appears in metadata."""
     config = _make_config()

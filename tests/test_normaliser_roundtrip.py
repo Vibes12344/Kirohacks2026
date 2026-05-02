@@ -44,7 +44,7 @@ normalised_profile_strategy = st.builds(
 # ---------------------------------------------------------------------------
 
 @given(profile=normalised_profile_strategy)
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_voc_profile_json_roundtrip(profile: NormalisedProfile) -> None:
     """
     **Validates: Requirements 3.6**

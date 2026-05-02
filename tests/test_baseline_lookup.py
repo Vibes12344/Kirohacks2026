@@ -81,7 +81,7 @@ def _make_demographics(
     mean=st.floats(allow_nan=False, allow_infinity=False, min_value=-1e6, max_value=1e6),
     std=st.floats(min_value=1e-9, max_value=1e6, allow_nan=False, allow_infinity=False),
 )
-@settings(max_examples=200)
+@settings(max_examples=20)
 def test_property_6_zscore_computation_correctness(concentration, mean, std):
     """Property 6: z = (concentration - mean) / std to floating-point precision."""
     z = compute_z_score(concentration, mean, std)

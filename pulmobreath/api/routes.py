@@ -8,14 +8,27 @@ from datetime import datetime
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from pulmobreath.api.dependencies import get_pipeline
+from pulmobreath.audit.audit_log import AuditLog
 from pulmobreath.models import (
     APIError,
     ClinicalReport,
     PatientDemographics,
+    ReferralOrder,
+    ScreeningChecklist,
+    ScreeningResult,
+    TurnaroundDashboard,
+    TurnaroundRecord,
     UploadEvent,
 )
+from pulmobreath.screening.screening_service import ScreeningService
+from pulmobreath.turnaround.turnaround_tracker import TurnaroundTracker
 
 router = APIRouter()
+
+# Module-level singletons for screening and turnaround
+_screening_service = ScreeningService()
+_audit_log = AuditLog()
+_turnaround_tracker = TurnaroundTracker()
 
 # In-memory report store (would be a database in production)
 _reports: dict[str, ClinicalReport] = {}
@@ -88,3 +101,49 @@ async def list_reports() -> list[ClinicalReport]:
 @router.get("/health")
 async def health() -> dict:
     return {"status": "ok", "service": "pulmobreath"}
+
+
+# ---------------------------------------------------------------------------
+# Screening endpoints (Requirement 11)
+# ---------------------------------------------------------------------------
+
+@router.post("/screening/evaluate", response_model=ScreeningResult)
+async def screening_evaluate(checklist: ScreeningChecklist) -> ScreeningResult:
+    """Evaluate a GP screening checklist and return eligibility result."""
+    result = _screening_service.evaluate(checklist, _audit_log)
+    return result
+
+
+@router.post("/screening/referral", response_model=ReferralOrder, status_code=201)
+async def screening_referral(checklist: ScreeningChecklist) -> ReferralOrder:
+    """Generate a ReferralOrder if the patient is eligible; 422 if not eligible."""
+    result = _screening_service.evaluate(checklist, _audit_log)
+    if not result.eligible:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error_code": "PATIENT_NOT_ELIGIBLE",
+                "message": "Patient does not meet eligibility criteria for breath test referral.",
+                "failed_criteria": result.failed_criteria,
+            },
+        )
+    return result.referral_order  # type: ignore[return-value]
+
+
+# ---------------------------------------------------------------------------
+# Turnaround endpoints (Requirement 12)
+# ---------------------------------------------------------------------------
+
+@router.get("/turnaround/dashboard", response_model=TurnaroundDashboard)
+async def turnaround_dashboard(days: int = 30) -> TurnaroundDashboard:
+    """Return the turnaround SLA dashboard for the last N days."""
+    return _turnaround_tracker.get_dashboard(days=days)
+
+
+@router.get("/turnaround/{sample_id}", response_model=TurnaroundRecord)
+async def turnaround_record(sample_id: str) -> TurnaroundRecord:
+    """Return the TurnaroundRecord for a given sample_id."""
+    record = _turnaround_tracker.get_turnaround(sample_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"No turnaround record found for sample_id={sample_id!r}")
+    return record

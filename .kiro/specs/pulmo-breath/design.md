@@ -60,6 +60,8 @@ flowchart TD
 | Schema | `schema/biomarker_schema.py` | Schema loading, validation, pathway annotation lookup |
 | Cohort | `cohort/cohort_generator.py` | Monte Carlo synthetic cohort generation |
 | Audit | `audit/audit_log.py` | Append-only structured event log |
+| **Screening** | **`screening/screening_service.py`** | **GP-facing eligibility checklist evaluation and referral order generation** |
+| **Turnaround** | **`turnaround/turnaround_tracker.py`** | **SLA timestamp tracking, breach detection, and dashboard aggregation** |
 
 ---
 
@@ -316,6 +318,75 @@ class AuditLog:
 
 ---
 
+### 11. ScreeningService
+
+Evaluates the GP-facing eligibility checklist and generates a `ReferralOrder` when all criteria are met. Designed to be completable in under 2 minutes with no more than 8 input fields.
+
+```python
+class ScreeningService:
+    def evaluate(
+        self,
+        checklist: ScreeningChecklist,
+        audit_log: AuditLog,
+    ) -> ScreeningResult:
+        """
+        Evaluate all four eligibility criteria:
+          1. age >= 40
+          2. smoking_history is True OR occupational_exposure is True
+          3. symptom_duration_months >= 3
+          4. alternative_diagnosis_confirmed is False
+        If all criteria met: generate ReferralOrder, log checklist event, return result with order.
+        If any criterion fails: return result with failed_criteria list, no order generated.
+        Always records checklist completion in audit log regardless of outcome.
+        """
+
+    def create_referral_order(
+        self,
+        checklist: ScreeningChecklist,
+        urgency: Literal["standard", "urgent"],
+    ) -> ReferralOrder:
+        """
+        Build a pre-populated ReferralOrder from checklist data.
+        Notify laboratory within 60 seconds via notification service.
+        """
+```
+
+### 12. TurnaroundTracker
+
+Records `sample_collection_timestamp` and `report_delivery_timestamp` per sample, computes turnaround duration, enforces SLA thresholds, and exposes a 30-day dashboard aggregation.
+
+```python
+class TurnaroundTracker:
+    def record_collection(self, sample_id: str, collected_at: datetime) -> None:
+        """Persist sample_collection_timestamp for sample_id."""
+
+    def record_delivery(self, sample_id: str, delivered_at: datetime) -> None:
+        """
+        Persist report_delivery_timestamp.
+        Compute turnaround = delivered_at - collected_at.
+        Check against SLA threshold (standard: 24 h, urgent: 4 h).
+        If breached: emit SLABreachEvent to notification service and audit log.
+        """
+
+    def get_turnaround(self, sample_id: str) -> TurnaroundRecord:
+        """Return the full TurnaroundRecord for a sample."""
+
+    def get_dashboard(self, days: int = 30) -> TurnaroundDashboard:
+        """
+        Aggregate over the preceding `days` days:
+          - median_turnaround_hours
+          - p95_turnaround_hours
+          - sla_breach_count
+          - breach_rate_pct
+        """
+```
+
+SLA thresholds are read from platform configuration:
+- `standard_sla_hours: int = 24`
+- `urgent_sla_hours: int = 4`
+
+---
+
 ## Data Models
 
 All models are defined as Pydantic `BaseModel` instances to enable JSON serialisation/deserialisation with schema validation.
@@ -464,6 +535,69 @@ class AuditEvent(BaseModel):
 
 ---
 
+### ScreeningChecklist and ReferralOrder
+
+```python
+class ScreeningChecklist(BaseModel):
+    patient_id: str
+    gp_id: str
+    lab_id: str
+    age: int
+    smoking_history: bool           # ever-smoker
+    occupational_exposure: bool     # occupational dust/fume exposure
+    symptom_duration_months: int    # unexplained breathlessness or dry cough
+    alternative_diagnosis_confirmed: bool  # COPD / asthma / heart failure confirmed
+    urgency: Literal["standard", "urgent"] = "standard"
+    checklist_timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+class ScreeningResult(BaseModel):
+    checklist: ScreeningChecklist
+    eligible: bool
+    failed_criteria: list[str]      # empty if eligible
+    referral_order: Optional["ReferralOrder"] = None
+
+class ReferralOrder(BaseModel):
+    order_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    patient_id: str
+    gp_id: str
+    lab_id: str
+    urgency: Literal["standard", "urgent"]
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    status: Literal["pending", "accepted", "rejected"] = "pending"
+```
+
+---
+
+### TurnaroundRecord and TurnaroundDashboard
+
+```python
+class TurnaroundRecord(BaseModel):
+    sample_id: str
+    urgency: Literal["standard", "urgent"]
+    sample_collection_timestamp: datetime
+    report_delivery_timestamp: Optional[datetime] = None
+    turnaround_hours: Optional[float] = None   # None until delivery recorded
+    sla_threshold_hours: int                   # 24 or 4
+    sla_breached: bool = False
+
+class SLABreachEvent(BaseModel):
+    sample_id: str
+    urgency: Literal["standard", "urgent"]
+    elapsed_hours: float
+    sla_threshold_hours: int
+    detected_at: datetime = Field(default_factory=datetime.utcnow)
+
+class TurnaroundDashboard(BaseModel):
+    period_days: int
+    median_turnaround_hours: float
+    p95_turnaround_hours: float
+    sla_breach_count: int
+    breach_rate_pct: float
+    generated_at: datetime = Field(default_factory=datetime.utcnow)
+```
+
+---
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -596,6 +730,22 @@ class AuditEvent(BaseModel):
 
 ---
 
+### Property 17: Screening Eligibility Determinism
+
+*For any* `ScreeningChecklist`, evaluating the checklist twice with identical inputs SHALL produce identical `eligible` and `failed_criteria` outputs.
+
+**Validates: Requirements 11.2, 11.3**
+
+---
+
+### Property 18: Turnaround Duration Non-Negativity
+
+*For any* `TurnaroundRecord` where both `sample_collection_timestamp` and `report_delivery_timestamp` are recorded, the computed `turnaround_hours` SHALL be ≥ 0.0.
+
+**Validates: Requirements 12.8**
+
+---
+
 ## Error Handling
 
 ### Ingestion Errors
@@ -649,6 +799,24 @@ class AuditEvent(BaseModel):
 | Sample fraction depth below threshold | Flag sample as insufficient; notify user with measured depth and required minimum; halt pipeline |
 | Pipeline does not complete within 60 s | Log timeout; notify user; mark sample as failed |
 
+### Screening Errors
+
+| Condition | Behaviour |
+|---|---|
+| One or more eligibility criteria not met | Return `ScreeningResult` with `eligible=False` and `failed_criteria` list; do not generate `ReferralOrder` |
+| Patient age < 40 | Include `"age"` in `failed_criteria` |
+| No smoking history and no occupational exposure | Include `"smoking_or_exposure"` in `failed_criteria` |
+| Symptom duration < 3 months | Include `"symptom_duration"` in `failed_criteria` |
+| Alternative diagnosis confirmed | Include `"alternative_diagnosis"` in `failed_criteria` |
+
+### Turnaround Errors
+
+| Condition | Behaviour |
+|---|---|
+| `report_delivery_timestamp` before `sample_collection_timestamp` | Reject with `TurnaroundError`; do not persist negative duration |
+| SLA threshold breached | Emit `SLABreachEvent`; alert operator and laboratory; record in audit log |
+| `sample_collection_timestamp` missing at delivery time | Log warning; record delivery timestamp; mark turnaround as uncomputable |
+
 ### General Error Response Format
 
 All API errors return a structured JSON body:
@@ -694,6 +862,8 @@ Each test is tagged with a comment in the format:
 | P14: Audit Log Completeness | `tests/test_audit_log.py` | `st.builds(UploadEvent, ...)` |
 | P15: Pulmonologist Report Completeness | `tests/test_report_completeness.py` | `st.builds(ClinicalReport, ...)` |
 | P16: MCP Atlas Round-Trip Consistency | `tests/test_mcp_atlas_roundtrip.py` | `st.sampled_from(VOC_PANEL)` × `st.builds(PatientDemographics, ...)` |
+| P17: Screening Eligibility Determinism | `tests/test_screening_determinism.py` | `st.builds(ScreeningChecklist, ...)` |
+| P18: Turnaround Duration Non-Negativity | `tests/test_turnaround_nonneg.py` | `st.datetimes()` pairs where delivery ≥ collection |
 
 ### Unit Tests
 
@@ -707,6 +877,8 @@ Unit tests focus on:
 - **Cohort Generator**: zero-std error, seed recording, exact N IPF + N healthy rows.
 - **Schema**: required-field validation, JSON Schema draft conformance.
 - **Hook**: depth threshold enforcement, audit log entries, user notification trigger.
+- **Screening**: eligibility criteria evaluation, referral order generation, failed-criteria reporting, audit log entries.
+- **Turnaround**: timestamp recording, duration computation, SLA breach detection, dashboard aggregation.
 
 ### Integration Tests
 

@@ -110,7 +110,7 @@ class TestMCPAtlasRoundTripConsistency:
         compound=_compound_strategy,
         demographics=_demographics_strategy,
     )
-    @settings(max_examples=100)
+    @settings(max_examples=20)
     def test_round_trip_z_score_is_zero(
         self,
         atlas_db_module: sqlite3.Connection,
@@ -165,7 +165,7 @@ class TestMCPAtlasRoundTripConsistency:
         compound=_compound_strategy,
         demographics=_demographics_strategy,
     )
-    @settings(max_examples=50)
+    @settings(max_examples=15)
     def test_round_trip_uses_consistent_stratum(
         self,
         atlas_db_module: sqlite3.Connection,

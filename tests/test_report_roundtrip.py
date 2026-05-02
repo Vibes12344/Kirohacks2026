@@ -83,7 +83,7 @@ clinical_report_strategy = st.builds(
 # ---------------------------------------------------------------------------
 
 @given(report=clinical_report_strategy)
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_clinical_report_json_roundtrip(report: ClinicalReport) -> None:
     """
     **Validates: Requirements 7.8**

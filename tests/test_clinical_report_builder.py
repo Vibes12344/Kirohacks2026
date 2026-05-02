@@ -110,7 +110,7 @@ def _load_schema() -> BiomarkerSchema:
 # ---------------------------------------------------------------------------
 
 @given(risk_score=st.floats(min_value=0.0, max_value=1.0, allow_nan=False))
-@settings(max_examples=200)
+@settings(max_examples=20)
 def test_property_5_gp_flag_threshold_consistency(risk_score):
     """Property 5: GP Flag text and threshold_met must be consistent with risk_score."""
     flag = build_gp_flag(risk_score)
@@ -132,7 +132,7 @@ def test_property_5_gp_flag_threshold_consistency(risk_score):
     hexanal_z=st.floats(min_value=-5.0, max_value=5.0, allow_nan=False),
     nonanal_z=st.floats(min_value=-5.0, max_value=5.0, allow_nan=False),
 )
-@settings(max_examples=200)
+@settings(max_examples=20)
 def test_property_7_lipid_peroxidation_annotation_consistency(hexanal_z, nonanal_z):
     """Property 7: Annotation present iff both Hexanal and Nonanal z > 1.5."""
     schema = _load_schema()

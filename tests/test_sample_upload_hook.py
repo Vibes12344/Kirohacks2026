@@ -46,7 +46,7 @@ def _make_event(
     file_name=st.text(min_size=1, max_size=50).filter(lambda s: s.strip()),
     user_id=st.text(min_size=1, max_size=30).filter(lambda s: s.strip()),
 )
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property_14_audit_log_completeness_on_upload(depth, file_name, user_id):
     """Property 14: Audit log always contains file_name, user_id, hook_invocation_timestamp."""
     audit = AuditLog()

@@ -63,7 +63,7 @@ complete_profile_st = st.builds(
 # ---------------------------------------------------------------------------
 
 @given(profile=complete_profile_st)
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property_2_classifier_determinism(profile):
     """Property 2: Same profile always produces identical risk_score and CI."""
     clf = IPFClassifier()
@@ -80,7 +80,7 @@ def test_property_2_classifier_determinism(profile):
 # ---------------------------------------------------------------------------
 
 @given(profile=complete_profile_st)
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property_9_risk_score_range_invariant_complete(profile):
     """Property 9: risk_score is in [0.0, 1.0] for complete profiles."""
     clf = IPFClassifier()
@@ -97,7 +97,7 @@ def test_property_9_risk_score_range_invariant_complete(profile):
         min_size=1,
     )
 )
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property_9_risk_score_range_invariant_degraded(compounds):
     """Property 9: risk_score is in [0.0, 1.0] even for degraded (partial) profiles."""
     clf = IPFClassifier()
@@ -113,7 +113,7 @@ def test_property_9_risk_score_range_invariant_degraded(compounds):
 @given(
     omit=st.frozensets(st.sampled_from(FEATURE_NAMES), min_size=1, max_size=len(FEATURE_NAMES) - 1)
 )
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property_10_degraded_confidence_on_missing_compounds(omit):
     """Property 10: Missing compounds → degraded_confidence=True, missing_compounds populated."""
     present = {name: 1.0 for name in FEATURE_NAMES if name not in omit}

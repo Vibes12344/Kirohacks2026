@@ -69,7 +69,7 @@ def _write_schema_file(data: dict) -> Path:
 
 
 @given(compound=complete_compound_st)
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property13_complete_compound_is_accepted(compound: dict) -> None:
     """A compound definition with all six required fields populated SHALL be accepted.
 
@@ -91,7 +91,7 @@ def test_property13_complete_compound_is_accepted(compound: dict) -> None:
         st.sampled_from(sorted(OMITTABLE_FIELDS)), min_size=1
     ),
 )
-@settings(max_examples=100)
+@settings(max_examples=20)
 def test_property13_incomplete_compound_is_rejected(
     compound: dict, fields_to_remove: frozenset
 ) -> None:

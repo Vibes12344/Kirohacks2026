@@ -212,6 +212,7 @@ class UploadEvent(BaseModel):
     lab_id: str
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     sample_fraction_depth: float = 1.0
+    sample_collection_timestamp: Optional[datetime] = None
 
 
 class HookResult(BaseModel):
@@ -244,3 +245,75 @@ class APIError(BaseModel):
     error_code: str
     message: str
     details: dict[str, Any] = {}
+
+
+# ---------------------------------------------------------------------------
+# Screening (Requirement 11)
+# ---------------------------------------------------------------------------
+
+class ScreeningChecklist(BaseModel):
+    patient_id: str
+    gp_id: str
+    lab_id: str
+    age: int
+    smoking_history: bool
+    occupational_exposure: bool
+    symptom_duration_months: int
+    alternative_diagnosis_confirmed: bool
+    urgency: Literal["standard", "urgent"] = "standard"
+    checklist_timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+
+class ScreeningResult(BaseModel):
+    checklist: ScreeningChecklist
+    eligible: bool
+    failed_criteria: list[str] = []
+    referral_order: Optional["ReferralOrder"] = None
+
+
+class ReferralOrder(BaseModel):
+    order_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    patient_id: str
+    gp_id: str
+    lab_id: str
+    urgency: Literal["standard", "urgent"]
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    status: Literal["pending", "accepted", "rejected"] = "pending"
+
+
+# ---------------------------------------------------------------------------
+# Turnaround SLA (Requirement 12)
+# ---------------------------------------------------------------------------
+
+class TurnaroundRecord(BaseModel):
+    sample_id: str
+    urgency: Literal["standard", "urgent"] = "standard"
+    sample_collection_timestamp: datetime
+    report_delivery_timestamp: Optional[datetime] = None
+    turnaround_hours: Optional[float] = None
+    sla_threshold_hours: int
+    sla_breached: bool = False
+
+
+class SLABreachEvent(BaseModel):
+    sample_id: str
+    urgency: Literal["standard", "urgent"]
+    elapsed_hours: float
+    sla_threshold_hours: int
+    detected_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class TurnaroundDashboard(BaseModel):
+    period_days: int
+    median_turnaround_hours: float
+    p95_turnaround_hours: float
+    sla_breach_count: int
+    breach_rate_pct: float
+    generated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class TurnaroundError(Exception):
+    """Raised when turnaround timestamp logic is violated (e.g. delivery before collection)."""
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
