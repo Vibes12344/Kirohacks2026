@@ -1,6 +1,46 @@
 import { useState } from 'react'
 import type { ClinicalReport, RawRow, CompoundZScore } from '../types.ts'
 
+/* ── Cap warning icon with tooltip ── */
+const CAP_TOOLTIP = 'This measurement was an extreme outlier and was capped to maintain model stability.'
+
+function CapWarningIcon() {
+  return (
+    <span
+      className="relative group inline-flex items-center"
+      aria-label={CAP_TOOLTIP}
+    >
+      {/* Icon — amber-700 on white gives contrast ratio ~5.9:1, exceeding WCAG AA 4.5:1 */}
+      <svg
+        className="w-3.5 h-3.5 text-amber-700 shrink-0"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          fillRule="evenodd"
+          d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+          clipRule="evenodd"
+        />
+      </svg>
+      {/* Tooltip */}
+      <span
+        role="tooltip"
+        className={[
+          'pointer-events-none absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2',
+          'w-56 rounded-lg bg-gray-900 px-3 py-2 text-xs text-white leading-snug shadow-lg',
+          'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+          'transition-opacity duration-150',
+        ].join(' ')}
+      >
+        {CAP_TOOLTIP}
+        {/* Arrow */}
+        <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+      </span>
+    </span>
+  )
+}
+
 /* ── Direction badge ── */
 const directionConfig = {
   'elevated':     { label: 'Elevated',     bg: 'bg-elevated-bg',      text: 'text-elevated',      ring: 'ring-red-200',   bar: 'bg-red-400' },
@@ -81,10 +121,11 @@ function useShareLink(report: ClinicalReport) {
 }
 
 /* ── Compound card (for compound grid view) ── */
-function CompoundCard({ compound, selected, onClick }: {
+function CompoundCard({ compound, selected, onClick, capped }: {
   compound: CompoundZScore
   selected: boolean
   onClick: () => void
+  capped: boolean
 }) {
   const cfg = directionConfig[compound.direction]
   return (
@@ -98,7 +139,10 @@ function CompoundCard({ compound, selected, onClick }: {
     >
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-xs font-semibold text-gray-900 truncate">{compound.compound_name}</span>
-        <span className={`w-1.5 h-1.5 rounded-full ${cfg.bar}`} />
+        <div className="flex items-center gap-1">
+          {capped && <CapWarningIcon />}
+          <span className={`w-1.5 h-1.5 rounded-full ${cfg.bar}`} />
+        </div>
       </div>
       <ZScoreBar zscore={compound.z_score} direction={compound.direction} />
     </button>
@@ -145,6 +189,14 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
   const flagBorder = referral ? 'border-gp-referral' : 'border-gp-routine'
   const flagBg = referral ? 'bg-gp-referral-bg' : 'bg-gp-routine-bg'
   const elevatedCount = pulm.compounds.filter(c => c.direction !== 'within-range').length
+
+  // Derive the set of compound names that were capped, by parsing cap_warnings
+  const cappedCompounds = new Set<string>(
+    (report.cap_warnings ?? []).flatMap((w) => {
+      const match = w.match(/for '([^']+)'/)
+      return match ? [match[1]!] : []
+    })
+  )
 
   const selectedData = pulm.compounds.find(c => c.compound_name === selectedCompound)
 
@@ -292,7 +344,21 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
                 </div>
               )}
 
-              {/* Lipid peroxidation */}
+              {/* Cap warnings banner */}
+              {cappedCompounds.size > 0 && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3" role="alert">
+                  <p className="text-xs font-bold text-amber-800 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <CapWarningIcon />
+                    Extreme Outlier Capping Applied
+                  </p>
+                  <p className="text-sm text-amber-800 leading-relaxed">
+                    {cappedCompounds.size} compound{cappedCompounds.size > 1 ? 's' : ''} ({Array.from(cappedCompounds).join(', ')}) produced
+                    extreme z-scores that were capped to maintain model stability. The risk score reflects
+                    the capped values. Look for the <span className="font-semibold">⚠</span> icon in the Compounds tab.
+                  </p>
+                </div>
+              )}
+
               {pulm.lipid_peroxidation_annotation && (
                 <div className="rounded-xl bg-amber-50/60 border border-amber-200 p-4">
                   <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Lipid Peroxidation</p>
@@ -353,6 +419,7 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
                       key={c.compound_name}
                       compound={c}
                       selected={selectedCompound === c.compound_name}
+                      capped={cappedCompounds.has(c.compound_name)}
                       onClick={() => setSelectedCompound(
                         selectedCompound === c.compound_name ? null : c.compound_name
                       )}
@@ -430,7 +497,12 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
                         }`}
                         onClick={() => setSelectedCompound(selectedCompound === c.compound_name ? null : c.compound_name)}
                       >
-                        <td className="px-4 py-2.5 font-medium text-gray-900">{c.compound_name}</td>
+                        <td className="px-4 py-2.5 font-medium text-gray-900">
+                          <span className="inline-flex items-center gap-1.5">
+                            {c.compound_name}
+                            {cappedCompounds.has(c.compound_name) && <CapWarningIcon />}
+                          </span>
+                        </td>
                         <td className="px-4 py-2.5 text-right">
                           <ZScoreBar zscore={c.z_score} direction={c.direction} />
                         </td>

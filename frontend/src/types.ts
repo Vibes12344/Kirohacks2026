@@ -41,6 +41,7 @@ export interface ClinicalReport {
   generated_at: string
   pulmonologist_report: PulmonologistReport
   gp_flag: GPFlag
+  cap_warnings?: string[]
 }
 
 export interface RawRow {
