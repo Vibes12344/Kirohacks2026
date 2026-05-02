@@ -81,6 +81,12 @@ class AtlasResult(BaseModel):
 # Classifier
 # ---------------------------------------------------------------------------
 
+class ContaminantFlag(BaseModel):
+    """A compound flagged as a potential external contaminant."""
+    compound_name: str
+    reason: str
+
+
 class ClassifierResult(BaseModel):
     sample_id: str
     model_version: str
@@ -88,6 +94,7 @@ class ClassifierResult(BaseModel):
     confidence_interval_95: tuple[float, float]
     missing_compounds: list[str] = []
     degraded_confidence: bool = False
+    contaminant_flags: list[ContaminantFlag] = []
     inference_timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 

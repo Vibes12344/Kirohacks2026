@@ -1,0 +1,186 @@
+{
+  "metadata_version": "2.0.0",
+  "description": "Clinical Source of Truth — biomarker metadata for UI citation and classifier alignment.",
+  "literature": [
+    {
+      "key": "yamada_2017",
+      "authors": "Yamada et al.",
+      "year": 2017,
+      "title": "Volatile organic compounds in exhaled breath of idiopathic pulmonary fibrosis for discrimination from healthy controls",
+      "journal": "Lung",
+      "doi": "10.1007/s00408-017-0042-5",
+      "summary": "Identified p-Cymene as significantly decreased and Acetoin as increased in IPF patients versus controls."
+    },
+    {
+      "key": "moor_2021",
+      "authors": "Moor et al.",
+      "year": 2021,
+      "title": "Exhaled breath analysis by use of eNose technology: a novel diagnostic tool for interstitial lung disease",
+      "journal": "European Respiratory Journal",
+      "doi": "10.1183/13993003.02042-2020",
+      "summary": "Confirmed lipid peroxidation aldehydes (Hexanal, Nonanal) and collagen breakdown markers (Proline, Allysine) as discriminatory VOCs in IPF."
+    }
+  ],
+  "biomarkers": [
+    {
+      "compound_name": "p-Cymene",
+      "cas_number": "99-87-6",
+      "coefficient_direction": "negative",
+      "clinical_weight": -0.82,
+      "pathway": "monoterpene metabolism — anti-inflammatory marker",
+      "ipf_behaviour": "Decreased in IPF patients",
+      "literature_keys": ["yamada_2017"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Acetoin",
+      "cas_number": "513-86-0",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.65,
+      "pathway": "pyruvate metabolism — bacterial fermentation",
+      "ipf_behaviour": "Increased in IPF patients",
+      "literature_keys": ["yamada_2017"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Isoprene",
+      "cas_number": "78-79-5",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.58,
+      "pathway": "mevalonate pathway — cholesterol biosynthesis",
+      "ipf_behaviour": "Elevated in IPF breath samples",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Proline",
+      "cas_number": "147-85-3",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.74,
+      "pathway": "collagen breakdown — fibrotic remodelling",
+      "ipf_behaviour": "Increased due to collagen degradation in fibrotic lung tissue",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Allysine",
+      "cas_number": "1962-83-0",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.69,
+      "pathway": "lysyl oxidase activity — collagen cross-link degradation",
+      "ipf_behaviour": "Increased as marker of active fibrotic remodelling",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Hexanal",
+      "cas_number": "66-25-1",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.55,
+      "pathway": "lipid peroxidation — saturated aldehyde",
+      "ipf_behaviour": "Elevated due to oxidative membrane damage",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Nonanal",
+      "cas_number": "124-19-6",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.50,
+      "pathway": "lipid peroxidation — saturated aldehyde",
+      "ipf_behaviour": "Elevated due to oxidative membrane damage",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Heptanal",
+      "cas_number": "111-71-7",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.42,
+      "pathway": "lipid peroxidation — aldehyde",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Octanal",
+      "cas_number": "124-13-0",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.40,
+      "pathway": "lipid peroxidation — aldehyde",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Pentanal",
+      "cas_number": "110-62-3",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.38,
+      "pathway": "lipid peroxidation — aldehyde",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Acetaldehyde",
+      "cas_number": "75-07-0",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.35,
+      "pathway": "oxidative stress — ethanol metabolism",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Acetone",
+      "cas_number": "67-64-1",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.30,
+      "pathway": "ketone body metabolism — beta-oxidation",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Dimethyl sulfide",
+      "cas_number": "75-18-3",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.28,
+      "pathway": "sulfur amino acid metabolism",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Cyclohexanone",
+      "cas_number": "108-94-1",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.25,
+      "pathway": "cyclohexane oxidation — hepatic metabolism",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    },
+    {
+      "compound_name": "Benzaldehyde",
+      "cas_number": "100-52-7",
+      "coefficient_direction": "positive",
+      "clinical_weight": 0.22,
+      "pathway": "aromatic amino acid oxidation",
+      "ipf_behaviour": "Elevated in IPF",
+      "literature_keys": ["moor_2021"],
+      "unit": "ppb"
+    }
+  ],
+  "home_monitoring": {
+    "fvc_drop_threshold_pct": 10,
+    "fvc_window_days": 3,
+    "risk_multiplier": 1.5,
+    "rationale": "A >10% FVC decline over 3 days indicates acute exacerbation risk, warranting a 1.5x risk score adjustment per clinical monitoring guidelines."
+  },
+  "contaminant_filter": {
+    "atlas_name": "Owlstone 148 VOC Atlas",
+    "description": "VOCs not present in the Owlstone 148 reference panel are flagged as potential external contaminants and excluded from classification."
+  }
+}

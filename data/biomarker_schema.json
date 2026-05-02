@@ -1,6 +1,38 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "compounds": [
+    {
+      "compound_name": "p-Cymene",
+      "cas_number": "99-87-6",
+      "expected_direction": "reduced",
+      "pathway_annotation": "monoterpene metabolism — anti-inflammatory marker",
+      "unit": "ppb",
+      "literature_source": "Yamada et al. 2017"
+    },
+    {
+      "compound_name": "Acetoin",
+      "cas_number": "513-86-0",
+      "expected_direction": "elevated",
+      "pathway_annotation": "pyruvate metabolism — bacterial fermentation",
+      "unit": "ppb",
+      "literature_source": "Yamada et al. 2017"
+    },
+    {
+      "compound_name": "Proline",
+      "cas_number": "147-85-3",
+      "expected_direction": "elevated",
+      "pathway_annotation": "collagen breakdown — fibrotic remodelling",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
+    {
+      "compound_name": "Allysine",
+      "cas_number": "1962-83-0",
+      "expected_direction": "elevated",
+      "pathway_annotation": "lysyl oxidase activity — collagen cross-link degradation",
+      "unit": "ppb",
+      "literature_source": "Moor et al. 2021"
+    },
     {
       "compound_name": "Hexanal",
       "cas_number": "66-25-1",

@@ -1,9 +1,14 @@
 {
   "literature_sources": [
+    "Yamada et al. 2017 — Volatile organic compounds in exhaled breath of IPF",
     "Moor et al. 2021 — Exhaled breath analysis by use of eNose technology",
     "Journal of Breath Research 2019 — VOC biomarkers in IPF"
   ],
   "compounds": [
+    { "compound_name": "p-Cymene",         "ipf_mean": 0.8,  "ipf_std": 0.4,  "healthy_mean": 2.5, "healthy_std": 0.9 },
+    { "compound_name": "Acetoin",          "ipf_mean": 3.2,  "ipf_std": 1.3,  "healthy_mean": 1.0, "healthy_std": 0.5 },
+    { "compound_name": "Proline",          "ipf_mean": 5.5,  "ipf_std": 2.0,  "healthy_mean": 2.0, "healthy_std": 0.8 },
+    { "compound_name": "Allysine",         "ipf_mean": 4.0,  "ipf_std": 1.6,  "healthy_mean": 1.2, "healthy_std": 0.5 },
     { "compound_name": "Hexanal",          "ipf_mean": 4.2,  "ipf_std": 1.8,  "healthy_mean": 1.5, "healthy_std": 0.7 },
     { "compound_name": "Nonanal",          "ipf_mean": 3.8,  "ipf_std": 1.5,  "healthy_mean": 1.2, "healthy_std": 0.6 },
     { "compound_name": "Heptanal",         "ipf_mean": 2.9,  "ipf_std": 1.2,  "healthy_mean": 1.0, "healthy_std": 0.5 },

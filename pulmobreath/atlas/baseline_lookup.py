@@ -1,4 +1,4 @@
-"""VOC Atlas — demographic stratum lookup and z-score computation."""
+"""VOC Atlas — demographic stratum lookup, z-score computation, and contaminant filtering."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pulmobreath.audit.audit_log import AuditLog
 from pulmobreath.models import (
     AtlasResult,
     CompoundZScore,
+    ContaminantFlag,
     NormalisedProfile,
     PatientDemographics,
 )
@@ -73,6 +74,74 @@ def direction_from_z(z: float) -> Literal["elevated", "within-range", "reduced"]
     elif z < -1.0:
         return "reduced"
     return "within-range"
+
+
+# ---------------------------------------------------------------------------
+# Owlstone 148 VOC Atlas — reference panel for contaminant filtering
+# Compounds NOT in this set are flagged as external contaminants.
+# ---------------------------------------------------------------------------
+OWLSTONE_148_PANEL: set[str] = {
+    "Hexanal", "Nonanal", "Heptanal", "Octanal", "Pentanal",
+    "Acetaldehyde", "Acetone", "Isoprene", "Ethanol", "Dimethyl sulfide",
+    "2-Ethylhexanol", "Cyclohexanone", "Benzaldehyde", "Decanal",
+    "2-Pentylfuran", "Toluene", "Styrene", "Methanol", "Carbon disulfide",
+    "Limonene", "p-Cymene", "Acetoin", "Proline", "Allysine",
+    "Butanal", "Propanal", "Formaldehyde", "Acrolein", "Crotonaldehyde",
+    "2-Butanone", "2-Pentanone", "2-Hexanone", "2-Heptanone", "2-Octanone",
+    "2-Nonanone", "2-Decanone", "2-Undecanone", "Dodecanal", "Undecanal",
+    "Furfural", "5-Methylfurfural", "Phenol", "Cresol", "Indole",
+    "Skatole", "Pyrrole", "Furan", "2-Methylfuran", "Tetrahydrofuran",
+    "Dimethyl disulfide", "Dimethyl trisulfide", "Methanethiol",
+    "Hydrogen sulfide", "Carbonyl sulfide", "Thiophene",
+    "Benzene", "Ethylbenzene", "Xylene", "Trimethylbenzene",
+    "Naphthalene", "Alpha-pinene", "Beta-pinene", "Camphene", "Myrcene",
+    "3-Carene", "Eucalyptol", "Linalool", "Camphor", "Menthol",
+    "Geraniol", "Citronellol", "Thymol", "Carvacrol", "Eugenol",
+    "Anethole", "Estragole", "Cinnamaldehyde", "Vanillin",
+    "Methyl salicylate", "Benzyl alcohol", "Phenylethyl alcohol",
+    "Acetophenone", "Propiophenone", "Butyrophenone",
+    "Methyl acetate", "Ethyl acetate", "Propyl acetate", "Butyl acetate",
+    "Isoamyl acetate", "Hexyl acetate", "Methyl butyrate", "Ethyl butyrate",
+    "Methyl hexanoate", "Ethyl hexanoate", "Methyl octanoate",
+    "Acetic acid", "Propionic acid", "Butyric acid", "Valeric acid",
+    "Hexanoic acid", "Heptanoic acid", "Octanoic acid", "Nonanoic acid",
+    "Decanoic acid", "Isovaleric acid", "Isobutyric acid",
+    "1-Propanol", "1-Butanol", "1-Pentanol", "1-Hexanol", "1-Heptanol",
+    "1-Octanol", "2-Propanol", "2-Butanol", "2-Methyl-1-propanol",
+    "3-Methyl-1-butanol", "2-Methyl-1-butanol", "1-Octen-3-ol",
+    "Chloroform", "Dichloromethane", "Tetrachloroethylene",
+    "Trichloroethylene", "1,4-Dioxane",
+    "Ammonia", "Trimethylamine", "Triethylamine", "Pyridine",
+    "Nitric oxide", "Nitrogen dioxide", "Carbon monoxide",
+    "Hydrogen cyanide", "Acetonitrile", "Acrylonitrile",
+    "Diethyl ether", "Methyl tert-butyl ether",
+}
+
+
+def validate_contaminants(
+    profile: NormalisedProfile,
+    audit_log: AuditLog,
+) -> list[ContaminantFlag]:
+    """Check VOC inputs against the Owlstone 148 VOC Atlas baseline.
+
+    Compounds not in the reference panel are flagged as potential
+    external contaminants and should be excluded from classification.
+    """
+    flags: list[ContaminantFlag] = []
+    for compound in profile.compounds:
+        if compound.compound_name not in OWLSTONE_148_PANEL:
+            flag = ContaminantFlag(
+                compound_name=compound.compound_name,
+                reason="Not present in Owlstone 148 VOC Atlas reference panel",
+            )
+            flags.append(flag)
+            audit_log.record_simple(
+                event_type="contaminant_flagged",
+                sample_id=profile.sample_id,
+                compound_name=compound.compound_name,
+                reason=flag.reason,
+            )
+    return flags
 
 
 class BaselineLookup:

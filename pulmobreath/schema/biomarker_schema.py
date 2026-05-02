@@ -8,8 +8,12 @@ from typing import Optional
 
 from pulmobreath.models import CompoundDefinition
 
-# The 20 compounds in the VOC panel
+# The 24 compounds in the VOC panel (expanded with Yamada 2017 / Moor 2021 markers)
 VOC_PANEL_NAMES: list[str] = [
+    "p-Cymene",
+    "Acetoin",
+    "Proline",
+    "Allysine",
     "Hexanal",
     "Nonanal",
     "Heptanal",

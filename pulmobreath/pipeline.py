@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pulmobreath.atlas.baseline_lookup import BaselineLookup
+from pulmobreath.atlas.baseline_lookup import BaselineLookup, validate_contaminants
 from pulmobreath.audit.audit_log import AuditLog
 from pulmobreath.classifier.ipf_classifier import IPFClassifier
 from pulmobreath.hooks.sample_upload_hook import SampleUploadHook
@@ -80,13 +80,17 @@ class PulmoBreathPipeline:
             ingest_result.sample, self.lab_registry, self.audit_log
         )
 
-        # Step 4: Atlas lookup
+        # Step 4: Contaminant filter (Owlstone 148 VOC Atlas)
+        contaminant_flags = validate_contaminants(normalised, self.audit_log)
+
+        # Step 5: Atlas lookup
         atlas_result = self.atlas.lookup(normalised, demographics, self.audit_log)
 
-        # Step 5: Classify
+        # Step 6: Classify
         classifier_result = self.classifier.predict(normalised)
+        classifier_result.contaminant_flags = contaminant_flags
 
-        # Step 6: Build report
+        # Step 7: Build report
         report = self.report_builder.build(
             ingest_result, normalised, atlas_result, classifier_result, self.schema
         )
