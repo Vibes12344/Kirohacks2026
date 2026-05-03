@@ -84,9 +84,15 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
 
         const report: ClinicalReport = await res.json()
 
-        // Persist to Firestore — owner_id is set automatically from auth.currentUser
+        // Persist to Firestore — owner_id is set automatically from auth.currentUser.
+        // Use a timeout so a hanging Firestore write can't block the upload loop.
         try {
-          await saveReport(report)
+          await Promise.race([
+            saveReport(report),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('Firestore save timed out')), 10_000),
+            ),
+          ])
         } catch (firestoreErr) {
           console.warn('[DashboardPage] Firestore save failed (non-fatal):', firestoreErr)
         }
