@@ -57,11 +57,18 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       setProgress({ current: i + 1, total: files.length, fileName: file.name })
 
       try {
-        const text = await file.text()
+        // Read the file ONCE into memory — avoids the "file could not be read"
+        // permission error that occurs when the same File object is accessed
+        // multiple times after the file picker has been dismissed.
+        const buffer = await file.arrayBuffer()
+        const text = new TextDecoder('utf-8').decode(buffer)
         const rawData = parseCSV(text)
 
+        // Re-create a Blob from the already-read buffer so FormData doesn't
+        // need to re-open the original file handle.
+        const blob = new Blob([buffer], { type: 'text/csv' })
         const formData = new FormData()
-        formData.append('file', file)
+        formData.append('file', blob, file.name)
         formData.append('lab_id', options.labId)
         formData.append('patient_age', String(options.age))
         formData.append('patient_sex', options.sex)
