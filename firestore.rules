@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Firestore Security Rules — PulmoBreath RUO (Research Use Only)
+//
+// Steering §4: restrict document access to the owner_id matching
+// the authenticated user's UID.  Unauthenticated access is denied
+// for all collections.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── reports collection ──────────────────────────────────────────────
+    // A user may only read or write their own reports.
+    match /reports/{reportId} {
+      allow read:   if request.auth != null
+                    && resource.data.owner_id == request.auth.uid;
+
+      allow create: if request.auth != null
+                    // The document being written must claim the caller's UID
+                    && request.resource.data.owner_id == request.auth.uid
+                    // RUO tag must be present and true
+                    && request.resource.data.research_use_only == true;
+
+      // Updates and deletes are not permitted — reports are immutable once saved.
+      allow update, delete: if false;
+    }
+
+    // ── audit_events collection ─────────────────────────────────────────
+    // Audit events are append-only.  A user may read their own events;
+    // no one may update or delete them.
+    match /audit_events/{eventId} {
+      allow read:   if request.auth != null
+                    && resource.data.owner_id == request.auth.uid;
+
+      allow create: if request.auth != null
+                    && request.resource.data.owner_id == request.auth.uid
+                    && request.resource.data.research_use_only == true;
+
+      allow update, delete: if false;
+    }
+
+    // ── deny everything else ────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

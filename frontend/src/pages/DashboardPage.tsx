@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import UploadPanel from '../components/UploadPanel.tsx'
 import DualPanelView from '../components/DualPanelView.tsx'
+import { useAuth } from '../context/AuthContext.tsx'
+import { saveReport } from '../lib/firestore.ts'
 import type { ClinicalReport, RawRow, UploadOptions } from '../types.ts'
 
 function parseCSV(text: string): RawRow[] {
@@ -27,6 +29,7 @@ interface DashboardPageProps {
 }
 
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
+  const { currentUser, logout } = useAuth()
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [uploadOpen, setUploadOpen] = useState(true)
@@ -35,6 +38,11 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [progress, setProgress] = useState<{ current: number; total: number; fileName: string } | null>(null)
 
   const activeSession = sessions.find(s => s.id === activeId) ?? null
+
+  const handleSignOut = async () => {
+    await logout()
+    onNavigate('/')
+  }
 
   const handleUpload = async (files: File[], options: UploadOptions) => {
     setError(null)
@@ -68,6 +76,14 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
         }
 
         const report: ClinicalReport = await res.json()
+
+        // Persist to Firestore — owner_id is set automatically from auth.currentUser
+        try {
+          await saveReport(report)
+        } catch (firestoreErr) {
+          console.warn('[DashboardPage] Firestore save failed (non-fatal):', firestoreErr)
+        }
+
         const id = crypto.randomUUID()
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         const label = `${report.sample_id} · ${time}`
@@ -125,15 +141,22 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
             <span className="text-lg font-bold text-primary tracking-tight">PulmoBreath</span>
             <span className="hidden sm:block text-xs font-medium text-gray-400 uppercase tracking-wider">Dashboard</span>
           </div>
-          <button
-            onClick={() => onNavigate('/')}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-            </svg>
-            Sign out
-          </button>
+          <div className="flex items-center gap-3">
+            {currentUser?.email && (
+              <span className="hidden sm:block text-xs text-slate-400 font-mono truncate max-w-[180px]">
+                {currentUser.email}
+              </span>
+            )}
+            <button
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+              </svg>
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 
