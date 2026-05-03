@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from pulmobreath.audit.audit_log import AuditLog
@@ -57,7 +57,7 @@ class ScreeningService:
             AuditEvent(
                 event_type="screening_checklist_completed",
                 sample_id=None,
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(UTC),
                 payload={
                     "patient_id": checklist.patient_id,
                     "gp_id": checklist.gp_id,

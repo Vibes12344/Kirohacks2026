@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -50,7 +50,7 @@ class AuditLog:
             AuditEvent(
                 event_type=event_type,
                 sample_id=sample_id,
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(UTC),
                 payload=payload,
             )
         )

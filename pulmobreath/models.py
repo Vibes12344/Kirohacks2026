@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -37,7 +37,7 @@ class RawCompoundRow(BaseModel):
 class RawSample(BaseModel):
     sample_id: str
     lab_id: str
-    upload_timestamp: datetime = Field(default_factory=datetime.utcnow)
+    upload_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     rows: list[RawCompoundRow] = []
 
 
@@ -55,7 +55,7 @@ class NormalisedCompound(BaseModel):
 class NormalisedProfile(BaseModel):
     sample_id: str
     lab_id: str
-    normalisation_timestamp: datetime = Field(default_factory=datetime.utcnow)
+    normalisation_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     compounds: list[NormalisedCompound] = []
 
 
@@ -98,7 +98,7 @@ class ClassifierResult(BaseModel):
     degraded_confidence: bool = False
     contaminant_flags: list[ContaminantFlag] = []
     cap_warnings: list[str] = []
-    inference_timestamp: datetime = Field(default_factory=datetime.utcnow)
+    inference_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ---------------------------------------------------------------------------
@@ -134,7 +134,7 @@ class GPFlag(BaseModel):
 class ClinicalReport(BaseModel):
     report_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     sample_id: str
-    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     pulmonologist_report: PulmonologistReport
     gp_flag: GPFlag
 
@@ -175,7 +175,7 @@ class CohortConfig(BaseModel):
 class AuditEvent(BaseModel):
     event_type: str
     sample_id: Optional[str] = None
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     payload: dict[str, Any] = {}
 
 
@@ -210,7 +210,7 @@ class UploadEvent(BaseModel):
     user_id: str
     sample_id: str
     lab_id: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     sample_fraction_depth: float = 1.0
     sample_collection_timestamp: Optional[datetime] = None
 
@@ -261,7 +261,7 @@ class ScreeningChecklist(BaseModel):
     symptom_duration_months: int
     alternative_diagnosis_confirmed: bool
     urgency: Literal["standard", "urgent"] = "standard"
-    checklist_timestamp: datetime = Field(default_factory=datetime.utcnow)
+    checklist_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class ScreeningResult(BaseModel):
@@ -277,7 +277,7 @@ class ReferralOrder(BaseModel):
     gp_id: str
     lab_id: str
     urgency: Literal["standard", "urgent"]
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: Literal["pending", "accepted", "rejected"] = "pending"
 
 
@@ -300,7 +300,7 @@ class SLABreachEvent(BaseModel):
     urgency: Literal["standard", "urgent"]
     elapsed_hours: float
     sla_threshold_hours: int
-    detected_at: datetime = Field(default_factory=datetime.utcnow)
+    detected_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class TurnaroundDashboard(BaseModel):
@@ -309,7 +309,7 @@ class TurnaroundDashboard(BaseModel):
     p95_turnaround_hours: float
     sla_breach_count: int
     breach_rate_pct: float
-    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class TurnaroundError(Exception):

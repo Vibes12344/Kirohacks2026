@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from pulmobreath.models import (
     AtlasResult,
@@ -114,7 +114,7 @@ class ClinicalReportBuilder:
 
         return ClinicalReport(
             sample_id=normalised_profile.sample_id,
-            generated_at=datetime.utcnow(),
+            generated_at=datetime.now(UTC),
             pulmonologist_report=pulm_report,
             gp_flag=gp_flag,
         )

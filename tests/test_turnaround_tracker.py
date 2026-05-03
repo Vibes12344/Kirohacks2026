@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,7 +27,7 @@ def _make_tracker() -> TurnaroundTracker:
     return TurnaroundTracker(db_path=":memory:", audit_log=audit)
 
 
-BASE_COLLECTION = datetime.utcnow().replace(microsecond=0)
+BASE_COLLECTION = datetime.now(UTC).replace(microsecond=0)
 
 
 # ---------------------------------------------------------------------------

@@ -21,11 +21,11 @@ from pulmobreath.models import AuditEvent
 # ---------------------------------------------------------------------------
 
 def _make_event(event_type: str, sample_id: str | None = None, **payload) -> AuditEvent:
-    from datetime import datetime
+    from datetime import UTC, datetime
     return AuditEvent(
         event_type=event_type,
         sample_id=sample_id,
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(UTC),
         payload=payload,
     )
 

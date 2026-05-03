@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from pulmobreath.audit.audit_log import AuditLog
 from pulmobreath.models import HookResult, UploadEvent
@@ -35,7 +35,7 @@ class SampleUploadHook:
             sample_id=event.sample_id,
             file_name=event.file_name,
             user_id=event.user_id,
-            hook_invocation_timestamp=datetime.utcnow().isoformat(),
+            hook_invocation_timestamp=datetime.now(UTC).isoformat(),
         )
 
         # Check depth threshold

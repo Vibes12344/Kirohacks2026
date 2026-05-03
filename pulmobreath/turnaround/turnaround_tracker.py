@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import statistics
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -216,7 +216,7 @@ class TurnaroundTracker:
 
     def get_dashboard(self, days: int = 30) -> TurnaroundDashboard:
         """Aggregate over the last `days` days: median, p95, breach_count, breach_rate_pct."""
-        cutoff = datetime.utcnow() - timedelta(days=days)
+        cutoff = datetime.now(UTC) - timedelta(days=days)
         conn = self._get_connection()
         try:
             rows = conn.execute(

@@ -7,7 +7,7 @@ No ppb values are hardcoded in this module.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from pulmobreath.atlas.baseline_lookup import METADATA_REGISTRY
 from pulmobreath.audit.audit_log import AuditLog
@@ -70,7 +70,7 @@ class VOCNormaliser:
                 lab_id=lab_id,
             )
 
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         compounds: list[NormalisedCompound] = []
 
         for row in raw_sample.rows:

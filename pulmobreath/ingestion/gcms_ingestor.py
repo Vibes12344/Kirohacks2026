@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Optional
 
 from pulmobreath.models import (
@@ -110,7 +110,7 @@ class GCMSIngestor:
         sample = RawSample(
             sample_id=sample_id,
             lab_id=lab_id,
-            upload_timestamp=datetime.utcnow(),
+            upload_timestamp=datetime.now(UTC),
             rows=rows,
         )
 

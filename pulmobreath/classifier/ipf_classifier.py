@@ -17,7 +17,7 @@ Anti-dominance guards (applied to the fallback LR path):
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import joblib
@@ -286,5 +286,5 @@ class IPFClassifier:
             missing_compounds=missing_compounds,
             degraded_confidence=degraded,
             cap_warnings=cap_warnings,
-            inference_timestamp=datetime.utcnow(),
+            inference_timestamp=datetime.now(UTC),
         )

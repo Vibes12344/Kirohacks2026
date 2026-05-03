@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
@@ -57,7 +57,7 @@ async def upload_sample(
         user_id=user_id,
         sample_id=sample_id,
         lab_id=lab_id,
-        timestamp=datetime.utcnow(),
+        timestamp=datetime.now(UTC),
         sample_fraction_depth=sample_fraction_depth,
     )
 
