@@ -71,11 +71,9 @@ export default function SignupPage({ onNavigate }: SignupPageProps) {
       <nav className="px-6 h-16 flex items-center border-b border-slate-200 bg-white">
         <button
           onClick={() => onNavigate('/')}
-          className="flex items-center gap-2 text-lg font-bold text-blue-900 tracking-tight hover:opacity-80 transition-opacity"
+          className="flex items-center gap-1 text-lg font-bold text-blue-900 tracking-tight hover:opacity-80 transition-opacity"
         >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23.693L5 14.5" />
-          </svg>
+          <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-10 w-10 object-contain translate-y-0.5" />
           PulmoBreath
         </button>
       </nav>
