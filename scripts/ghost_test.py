@@ -153,7 +153,7 @@ print("--- GP Flag ---")
 print(f"  risk_score={result.risk_score:.4f} >= 0.7 ? {result.risk_score >= 0.7}")
 print(f"  threshold_met : {gp.threshold_met}")
 print(f"  text          : {gp.text}")
-print(f"  Source        : build_gp_flag() in clinical_report_builder.py — pure risk_score comparison, NOT hardcoded")
+print(f"  Source        : build_gp_flag() in clinical_report_builder.py — contextual text from analysis data")
 
 # Lipid perox
 hexanal_z = z_map.get("Hexanal")

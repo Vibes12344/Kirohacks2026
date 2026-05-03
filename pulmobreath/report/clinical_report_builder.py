@@ -16,27 +16,119 @@ from pulmobreath.models import (
 )
 from pulmobreath.schema.biomarker_schema import BiomarkerSchema
 
-GP_FLAG_REFERRAL = (
-    "This breath pattern is consistent with early-stage idiopathic pulmonary "
-    "fibrosis and referral for high-resolution computed tomography (HRCT) is recommended."
-)
-
-GP_FLAG_NO_REFERRAL = (
-    "This breath pattern does not suggest idiopathic pulmonary fibrosis at "
-    "this time and routine follow-up is recommended."
-)
-
 LIPID_PEROX_ANNOTATION = (
     "Consistent with active lipid peroxidation — alveolar origin suspected."
 )
 
 
-def build_gp_flag(risk_score: float) -> GPFlag:
-    """Generate the GP Flag based on the classifier risk score threshold."""
-    if risk_score >= 0.7:
-        return GPFlag(text=GP_FLAG_REFERRAL, threshold_met=True)
+def build_gp_flag(
+    risk_score: float,
+    confidence_interval_95: tuple[float, float] | None = None,
+    elevated_compounds: list[str] | None = None,
+    lipid_peroxidation_active: bool = False,
+    degraded_confidence: bool = False,
+) -> GPFlag:
+    """Generate a contextual GP Flag sentence from the analysis results.
+
+    The text varies based on risk tier, number of elevated compounds,
+    lipid peroxidation status, and confidence level — so no two reports
+    with different profiles produce identical boilerplate.
+    """
+    threshold_met = risk_score >= 0.7
+    pct = round(risk_score * 100)
+    elevated = elevated_compounds or []
+    n_elevated = len(elevated)
+
+    if threshold_met:
+        text = _build_referral_text(pct, confidence_interval_95, n_elevated, elevated, lipid_peroxidation_active, degraded_confidence)
     else:
-        return GPFlag(text=GP_FLAG_NO_REFERRAL, threshold_met=False)
+        text = _build_routine_text(pct, confidence_interval_95, n_elevated, lipid_peroxidation_active, degraded_confidence)
+
+    return GPFlag(text=text, threshold_met=threshold_met)
+
+
+def _build_referral_text(
+    pct: int,
+    ci: tuple[float, float] | None,
+    n_elevated: int,
+    elevated: list[str],
+    lipid_active: bool,
+    degraded: bool,
+) -> str:
+    # Risk tier description
+    if pct >= 90:
+        risk_desc = f"VOC profile strongly consistent with IPF (risk {pct}%"
+    elif pct >= 80:
+        risk_desc = f"VOC profile consistent with early-stage IPF (risk {pct}%"
+    else:
+        risk_desc = f"VOC profile suggests possible IPF (risk {pct}%"
+
+    # Add CI if available
+    if ci:
+        ci_lo, ci_hi = round(ci[0] * 100), round(ci[1] * 100)
+        risk_desc += f", 95% CI {ci_lo}–{ci_hi}%)"
+    else:
+        risk_desc += ")"
+
+    # Compound detail
+    if n_elevated >= 5:
+        compound_detail = f" with {n_elevated} compounds elevated"
+    elif n_elevated > 0 and len(elevated) <= 3:
+        compound_detail = f" — elevated: {', '.join(elevated[:3])}"
+    elif n_elevated > 0:
+        compound_detail = f" with {n_elevated} compounds outside baseline"
+    else:
+        compound_detail = ""
+
+    # Lipid peroxidation callout
+    lipid_note = ""
+    if lipid_active:
+        lipid_note = "; lipid peroxidation markers elevated, suggesting alveolar involvement"
+
+    # Degraded confidence caveat
+    caveat = ""
+    if degraded:
+        caveat = " (note: incomplete panel — interpret with caution)"
+
+    return f"Refer for HRCT — {risk_desc}{compound_detail}{lipid_note}.{caveat}"
+
+
+def _build_routine_text(
+    pct: int,
+    ci: tuple[float, float] | None,
+    n_elevated: int,
+    lipid_active: bool,
+    degraded: bool,
+) -> str:
+    if pct <= 20:
+        risk_desc = f"VOC profile within normal limits (risk {pct}%"
+    elif pct <= 40:
+        risk_desc = f"VOC profile does not suggest IPF at this time (risk {pct}%"
+    else:
+        risk_desc = f"VOC profile shows borderline findings below referral threshold (risk {pct}%"
+
+    if ci:
+        ci_lo, ci_hi = round(ci[0] * 100), round(ci[1] * 100)
+        risk_desc += f", 95% CI {ci_lo}–{ci_hi}%)"
+    else:
+        risk_desc += ")"
+
+    # Mention mild elevations if present
+    if n_elevated > 0:
+        note = f" — {n_elevated} compound{'s' if n_elevated > 1 else ''} mildly elevated but within expected variation"
+    else:
+        note = " — all compounds within expected range"
+
+    # Lipid note for borderline cases
+    lipid_note = ""
+    if lipid_active:
+        lipid_note = "; however, lipid peroxidation markers are elevated — consider follow-up in 6 months"
+
+    caveat = ""
+    if degraded:
+        caveat = " (note: incomplete panel — repeat with full sample recommended)"
+
+    return f"Routine follow-up — {risk_desc}{note}{lipid_note}.{caveat}"
 
 
 class ClinicalReportBuilder:
@@ -110,7 +202,15 @@ class ClinicalReportBuilder:
             data_gap_warnings=data_gap_warnings,
         )
 
-        gp_flag = build_gp_flag(classifier_result.risk_score)
+        gp_flag = build_gp_flag(
+            risk_score=classifier_result.risk_score,
+            confidence_interval_95=classifier_result.confidence_interval_95,
+            elevated_compounds=[
+                z.compound_name for z in atlas_result.z_scores if z.direction != "within-range"
+            ],
+            lipid_peroxidation_active=lipid_annotation is not None,
+            degraded_confidence=classifier_result.degraded_confidence,
+        )
 
         return ClinicalReport(
             sample_id=normalised_profile.sample_id,

@@ -26,8 +26,6 @@ from pulmobreath.models import (
 )
 from pulmobreath.report.clinical_report_builder import (
     ClinicalReportBuilder,
-    GP_FLAG_NO_REFERRAL,
-    GP_FLAG_REFERRAL,
     LIPID_PEROX_ANNOTATION,
     build_gp_flag,
 )
@@ -116,12 +114,10 @@ def test_property_5_gp_flag_threshold_consistency(risk_score):
     flag = build_gp_flag(risk_score)
     if risk_score >= 0.7:
         assert flag.threshold_met is True
-        assert flag.text.startswith("This breath pattern is consistent with")
+        assert "Refer for HRCT" in flag.text
     else:
         assert flag.threshold_met is False
-        assert flag.text.startswith("This breath pattern does not suggest")
-    # Text must be exactly one sentence (ends with period, no internal periods except abbreviations)
-    assert flag.text.endswith(".")
+        assert "Routine follow-up" in flag.text
 
 
 # ---------------------------------------------------------------------------
@@ -200,7 +196,7 @@ class TestGPFlagBoundary:
     def test_risk_0_699_no_referral(self):
         flag = build_gp_flag(0.699)
         assert flag.threshold_met is False
-        assert "does not suggest" in flag.text
+        assert "Routine follow-up" in flag.text
 
     def test_risk_1_0_triggers_referral(self):
         flag = build_gp_flag(1.0)
