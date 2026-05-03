@@ -22,9 +22,10 @@ frontend/.vite/
 *.swo
 .DS_Store
 
-# API Keys
+# API Keys & secrets — never commit these
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example

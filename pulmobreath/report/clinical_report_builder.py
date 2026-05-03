@@ -117,4 +117,5 @@ class ClinicalReportBuilder:
             generated_at=datetime.now(UTC),
             pulmonologist_report=pulm_report,
             gp_flag=gp_flag,
+            cap_warnings=classifier_result.cap_warnings,
         )

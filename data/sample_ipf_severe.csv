@@ -1,4 +1,8 @@
 sample_id,compound_name,retention_time,peak_area
+S-IPF-SEVERE,p-Cymene,3.85,420
+S-IPF-SEVERE,Acetoin,3.62,3800
+S-IPF-SEVERE,Proline,6.55,6200
+S-IPF-SEVERE,Allysine,6.20,4500
 S-IPF-SEVERE,Hexanal,5.23,9800
 S-IPF-SEVERE,Nonanal,8.14,8600
 S-IPF-SEVERE,Heptanal,6.31,7200

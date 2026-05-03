@@ -1,0 +1,4 @@
+# file: C:\Users\Garga\Kirohacks2026\pulmobreath\screening\screening_service.py
+# hypothesis_version: 6.152.4
+
+['age', 'checklist_timestamp', 'eligible', 'failed_criteria', 'gp_id', 'lab_id', 'patient_id', 'smoking_or_exposure', 'standard', 'symptom_duration', 'urgent']
