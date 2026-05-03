@@ -137,6 +137,7 @@ class ClinicalReport(BaseModel):
     generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     pulmonologist_report: PulmonologistReport
     gp_flag: GPFlag
+    cap_warnings: list[str] = []
 
 
 # ---------------------------------------------------------------------------

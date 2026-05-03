@@ -1,4 +1,8 @@
 sample_id,compound_name,retention_time,peak_area
+S-YF-CTRL,p-Cymene,3.85,2800
+S-YF-CTRL,Acetoin,3.62,820
+S-YF-CTRL,Proline,6.55,1650
+S-YF-CTRL,Allysine,6.20,1050
 S-YF-CTRL,Hexanal,5.23,900
 S-YF-CTRL,Nonanal,8.14,750
 S-YF-CTRL,Heptanal,6.31,620

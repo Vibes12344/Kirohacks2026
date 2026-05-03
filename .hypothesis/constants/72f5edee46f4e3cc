@@ -1,0 +1,4 @@
+# file: C:\Users\Garga\Kirohacks2026\pulmobreath\turnaround\turnaround_tracker.py
+# hypothesis_version: 6.152.4
+
+[0.0, 0.95, 100.0, 3600.0, ':memory:', 'data/turnaround.db', 'json', 'sample_id', 'sla_breach', 'sla_breached', 'sla_threshold_hours', 'standard', 'turnaround_hours', 'urgency', 'urgent']
