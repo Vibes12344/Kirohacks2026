@@ -53,7 +53,7 @@ CSV Upload → GCMSIngestor → VOCNormaliser → BaselineLookup (MCP) → IPFCl
 ### Prerequisites
 
 - Python 3.11+
-- Node.js 18+
+- Node.js 18+ (and pnpm v10+)
 - A Firebase project (for authentication)
 
 ### Backend Setup
@@ -82,13 +82,13 @@ uvicorn pulmobreath.api.app:app --reload --port 8000
 cd frontend
 
 # Install dependencies
-npm install
+pnpm install
 
 # Copy the env example and fill in your Firebase config
 cp .env.example .env
 
 # Start the dev server (proxies /api to localhost:8000)
-npm run dev
+pnpm run dev
 ```
 
 ### Firebase Configuration
