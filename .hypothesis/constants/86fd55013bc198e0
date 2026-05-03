@@ -1,4 +1,0 @@
-# file: C:\Users\Garga\Kirohacks2026\pulmobreath\api\routes.py
-# hypothesis_version: 6.152.4
-
-[1.0, 404, 422, '/health', '/reports', '/reports/{report_id}', '/upload', 'LAB-DEFAULT', 'PIPELINE_HALTED', 'Report not found', 'anonymous', 'never', 'not-specified', 'ok', 'pulmobreath', 'sample_id', 'service', 'status', 'unknown.csv', 'utf-8']

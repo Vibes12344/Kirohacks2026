@@ -1,4 +1,0 @@
-# file: C:\Users\Garga\Kirohacks2026\mcp\seed_atlas.py
-# hypothesis_version: 6.152.4
-
-[0.04, 0.05, 0.06, 0.07, 0.08, 0.1, 0.12, 0.15, 0.18, 0.2, 0.22, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.8, 0.9, 0.95, 0.97, 0.98, 1.0, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06, 1.07, 1.08, 1.09, 1.1, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16, 1.18, 1.2, 1.5, 5.0, 6.0, 20.0, 80.0, 300.0, '--db-path', '2-Ethylhexanol', '2-Pentylfuran', '40-49', '50-59', '60-69', 'Acetaldehyde', 'Acetoin', 'Acetone', 'Allysine', 'Benzaldehyde', 'Cyclohexanone', 'Decanal', 'Dimethyl sulfide', 'Ethanol', 'Heptanal', 'Hexanal', 'Isoprene', 'J Breath Res 2019', 'Limonene', 'Nonanal', 'Octanal', 'Pentanal', 'Proline', '__main__', 'age_band', 'compound_name', 'current', 'data/voc_atlas.db', 'female', 'former', 'male', 'mean_ppb', 'never', 'not-specified', 'p-Cymene', 'sex', 'smoking_status', 'source_ref', 'std_ppb', 'stratum_id']

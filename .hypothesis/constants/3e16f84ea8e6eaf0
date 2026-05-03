@@ -1,4 +1,0 @@
-# file: C:\Users\Garga\Kirohacks2026\pulmobreath\ingestion\gcms_ingestor.py
-# hypothesis_version: 6.152.4
-
-['EMPTY_FILE', 'INVALID_CSV', 'MISSING_COLUMN', 'PARSE_ERROR', 'column', 'compound_name', 'peak_area', 'retention_time', 'sample_id']

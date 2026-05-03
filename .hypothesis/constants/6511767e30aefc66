@@ -1,4 +1,0 @@
-# file: C:\Users\Garga\Kirohacks2026\pulmobreath\classifier\ipf_classifier.py
-# hypothesis_version: 6.152.4
-
-[-4.0, -0.82, -0.5, -0.1, 0.0, 1e-09, 0.1, 0.22, 0.25, 0.28, 0.3, 0.35, 0.38, 0.4, 0.42, 0.5, 0.55, 0.58, 0.65, 0.69, 0.74, 1.0, 1.5, 2.5, 3.0, 4.0, 97.5, 200, 1000, 'Acetaldehyde', 'Acetoin', 'Acetone', 'Allysine', 'Benzaldehyde', 'Cyclohexanone', 'Dimethyl sulfide', 'Heptanal', 'Hexanal', 'Isoprene', 'Nonanal', 'Octanal', 'Pentanal', 'Proline', 'lbfgs', 'p-Cymene', 'unknown']

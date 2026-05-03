@@ -1,4 +1,0 @@
-# file: C:\Users\Garga\Kirohacks2026\pulmobreath\cohort\cohort_generator.py
-# hypothesis_version: 6.152.4
-
-['--config', '--n', '--output', '--seed', 'IPF', 'Output CSV path', 'Random seed', '__main__', 'cohort.csv', 'cohort_label', 'healthy', 'patient_id']
