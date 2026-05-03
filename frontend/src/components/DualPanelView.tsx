@@ -172,6 +172,270 @@ function TabButton({ active, onClick, children, count }: {
   )
 }
 
+/* ── Risk Gauge (donut) ── */
+function RiskGauge({ score, size = 64 }: { score: number; size?: number }) {
+  const pct = score * 100
+  const isHigh = pct >= 50
+  const color = isHigh ? '#dc2626' : '#16a34a'
+  const r = 15.9155
+  return (
+    <div className="relative" style={{ width: size, height: size }}>
+      <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r={r} fill="none" stroke="#e5e7eb" strokeWidth="3" />
+        <circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="3"
+          strokeDasharray={`${pct} ${100 - pct}`} strokeLinecap="round"
+          className="transition-all duration-1000"
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="text-xs font-bold" style={{ color }}>{pct.toFixed(0)}%</span>
+      </div>
+    </div>
+  )
+}
+
+/* ── VOC Radar Chart (SVG) with hover ── */
+function VocRadarChart({ compounds, onDrill }: { compounds: CompoundZScore[]; onDrill: (name: string) => void }) {
+  const [hovered, setHovered] = useState<number | null>(null)
+  const sorted = [...compounds].sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score))
+  const items = sorted.slice(0, 10)
+  const n = items.length
+  if (n < 3) return null
+
+  const cx = 200, cy = 190, maxR = 120, maxZ = 4
+  const angleStep = (2 * Math.PI) / n
+  const getPoint = (i: number, r: number) => ({
+    x: cx + r * Math.cos(i * angleStep - Math.PI / 2),
+    y: cy + r * Math.sin(i * angleStep - Math.PI / 2),
+  })
+  const baselineR = maxR * 0.5
+  const rings = [0.25, 0.5, 0.75, 1.0]
+  const patientPoints = items.map((c, i) => {
+    const normalized = Math.max(0, Math.min(1, (c.z_score / maxZ + 1) / 2))
+    return getPoint(i, normalized * maxR)
+  })
+  const patientPath = patientPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ' Z'
+  const dotColorMap: Record<string, string> = { 'bg-red-400': '#f87171', 'bg-green-400': '#4ade80', 'bg-blue-400': '#60a5fa' }
+
+  return (
+    <svg viewBox="0 0 400 380" className="w-full max-w-lg mx-auto overflow-visible" aria-label="VOC radar chart">
+      {rings.map((r) => (
+        <polygon key={r} points={Array.from({ length: n }, (_, i) => getPoint(i, maxR * r)).map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#e5e7eb" strokeWidth="0.5" />
+      ))}
+      {items.map((_, i) => {
+        const p = getPoint(i, maxR)
+        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke={hovered === i ? '#1e40af' : '#e5e7eb'} strokeWidth={hovered === i ? 1 : 0.5} />
+      })}
+      <polygon points={Array.from({ length: n }, (_, i) => getPoint(i, baselineR)).map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.6" />
+      <path d={patientPath} fill={hovered !== null ? 'rgba(30,64,175,0.15)' : 'rgba(30,64,175,0.08)'} stroke="#1e40af" strokeWidth="2" />
+      {patientPoints.map((p, i) => {
+        const c = items[i]!
+        const color = dotColorMap[directionConfig[c.direction].bar] ?? '#94a3b8'
+        const isActive = hovered === i
+        return (
+          <g key={i} onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)} onClick={() => onDrill(c.compound_name)} className="cursor-pointer">
+            <circle cx={p.x} cy={p.y} r="14" fill="transparent" />
+            <circle cx={p.x} cy={p.y} r={isActive ? 7 : 4} fill={color} stroke="white" strokeWidth={isActive ? 2.5 : 1.5} className="transition-all duration-150" />
+          </g>
+        )
+      })}
+      {items.map((c, i) => {
+        const labelR = maxR + 16
+        const p = getPoint(i, labelR)
+        const angle = i * angleStep - Math.PI / 2
+        const anchor = Math.abs(angle) < 0.1 || Math.abs(angle - Math.PI) < 0.1 ? 'middle' : angle > -Math.PI / 2 && angle < Math.PI / 2 ? 'start' : 'end'
+        return (
+          <text key={i} x={p.x} y={p.y} textAnchor={anchor} dominantBaseline="central"
+            className={`text-[0.5rem] font-medium cursor-pointer transition-all ${hovered === i ? 'fill-gray-900 font-bold' : 'fill-gray-500'}`}
+            onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)} onClick={() => onDrill(c.compound_name)}
+          >
+            {c.compound_name.length > 12 ? c.compound_name.slice(0, 10) + '…' : c.compound_name}
+          </text>
+        )
+      })}
+      {hovered !== null && (() => {
+        const c = items[hovered]!
+        const p = patientPoints[hovered]!
+        const tx = Math.min(Math.max(p.x, 70), 330)
+        const ty = Math.max(p.y - 48, 10)
+        return (
+          <g className="pointer-events-none">
+            <rect x={tx - 58} y={ty - 8} width="116" height="40" rx="6" fill="#111827" opacity="0.95" />
+            <text x={tx} y={ty + 4} textAnchor="middle" className="text-[0.5rem] fill-white font-semibold">{c.compound_name}</text>
+            <text x={tx} y={ty + 16} textAnchor="middle" className="text-[0.45rem] fill-gray-300">z={c.z_score.toFixed(2)} · {directionConfig[c.direction].label}</text>
+            <text x={tx} y={ty + 25} textAnchor="middle" className="text-[0.4rem] fill-blue-300">Click to drill in →</text>
+            <polygon points={`${tx - 4},${ty + 32} ${tx + 4},${ty + 32} ${tx},${ty + 38}`} fill="#111827" opacity="0.95" />
+          </g>
+        )
+      })()}
+    </svg>
+  )
+}
+
+/* ── Drilldown Compound Detail ── */
+function CompoundDrilldown({ compound, onBack }: { compound: CompoundZScore; onBack: () => void }) {
+  const cfg = directionConfig[compound.direction]
+  const maxZ = 4
+  const pct = (compound.z_score / maxZ) * 50
+  const barLeft = pct >= 0 ? 50 : 50 + pct
+  const barWidth = Math.abs(pct)
+
+  return (
+    <div className="space-y-4 animate-fade-up">
+      {/* Back button */}
+      <button onClick={onBack} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary-light transition-colors">
+        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+        </svg>
+        Back to overview
+      </button>
+
+      {/* Compound header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h4 className="text-xl font-bold text-gray-900">{compound.compound_name}</h4>
+          <p className="text-xs text-gray-400 mt-0.5">Stratum: {compound.stratum_id}</p>
+        </div>
+        <DirectionBadge direction={compound.direction} />
+      </div>
+
+      {/* Big z-score display */}
+      <div className="flex items-center gap-6">
+        <div className="text-center">
+          <p className={`text-4xl font-extrabold tabular-nums ${cfg.text}`}>
+            {compound.z_score >= 0 ? '+' : ''}{compound.z_score.toFixed(2)}
+          </p>
+          <p className="text-xs text-gray-400 mt-1">Z-Score</p>
+        </div>
+        <div className="flex-1 space-y-2">
+          {/* Large deviation bar */}
+          <div className="relative h-8 bg-gray-100 rounded-lg overflow-hidden">
+            <div className="absolute inset-y-0 left-1/2 w-px bg-gray-300 z-10" />
+            <div className="absolute inset-y-0 bg-green-50/80" style={{ left: `${50 - 12.5}%`, width: '25%' }} />
+            <div className={`absolute inset-y-1.5 rounded ${cfg.bar} transition-all duration-700`} style={{ left: `${barLeft}%`, width: `${barWidth}%`, opacity: 0.85 }} />
+            {/* Marker dot */}
+            <div className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full ${cfg.bar} border-2 border-white shadow-md z-20 transition-all duration-700`}
+              style={{ left: `clamp(8px, ${50 + pct}% - 8px, calc(100% - 16px))` }}
+            />
+          </div>
+          <div className="flex justify-between text-[0.55rem] text-gray-300">
+            <span>-4σ</span><span>-2σ</span><span className="text-gray-500 font-semibold">0</span><span>+2σ</span><span>+4σ</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats grid */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="bg-gray-50 rounded-xl px-4 py-3 text-center">
+          <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Baseline Mean</p>
+          <p className="text-lg font-bold text-gray-900 font-mono mt-0.5">{compound.baseline_mean.toFixed(4)}</p>
+          <p className="text-[0.55rem] text-gray-400">ppb</p>
+        </div>
+        <div className="bg-gray-50 rounded-xl px-4 py-3 text-center">
+          <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Baseline SD</p>
+          <p className="text-lg font-bold text-gray-900 font-mono mt-0.5">{compound.baseline_std.toFixed(4)}</p>
+          <p className="text-[0.55rem] text-gray-400">ppb</p>
+        </div>
+        <div className={`rounded-xl px-4 py-3 text-center ${cfg.bg} ring-1 ${cfg.ring}`}>
+          <p className={`text-[0.6rem] font-semibold uppercase tracking-wider ${cfg.text}`}>Status</p>
+          <p className={`text-lg font-bold mt-0.5 ${cfg.text}`}>{cfg.label}</p>
+          <p className={`text-[0.55rem] ${cfg.text} opacity-70`}>{compound.direction === 'elevated' ? 'Above baseline' : compound.direction === 'reduced' ? 'Below baseline' : 'Normal range'}</p>
+        </div>
+      </div>
+
+      {/* Normal distribution visualization */}
+      <div className="rounded-xl border border-gray-200 bg-white p-4">
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Distribution Position</p>
+        <svg viewBox="0 0 400 120" className="w-full" aria-label={`${compound.compound_name} distribution`}>
+          {/* Bell curve */}
+          <path d="M 20 100 Q 60 100 100 90 Q 140 60 170 20 Q 200 0 200 0 Q 200 0 230 20 Q 260 60 300 90 Q 340 100 380 100" fill="none" stroke="#e5e7eb" strokeWidth="2" />
+          <path d="M 20 100 Q 60 100 100 90 Q 140 60 170 20 Q 200 0 200 0 Q 200 0 230 20 Q 260 60 300 90 Q 340 100 380 100 L 380 100 L 20 100 Z" fill="#f9fafb" />
+          {/* ±1σ shaded area */}
+          <rect x="155" y="0" width="90" height="100" fill="#dcfce7" opacity="0.4" />
+          {/* Center line (mean) */}
+          <line x1="200" y1="0" x2="200" y2="105" stroke="#94a3b8" strokeWidth="1" strokeDasharray="3 3" />
+          {/* σ markers */}
+          {[-2, -1, 1, 2].map(s => {
+            const x = 200 + s * 45
+            return <line key={s} x1={x} y1="95" x2={x} y2="105" stroke="#d1d5db" strokeWidth="1" />
+          })}
+          {/* Patient marker */}
+          {(() => {
+            const x = Math.min(Math.max(200 + (compound.z_score / maxZ) * 180, 25), 375)
+            const barColor = cfg.bar === 'bg-red-400' ? '#f87171' : cfg.bar === 'bg-green-400' ? '#4ade80' : '#60a5fa'
+            return (
+              <>
+                <line x1={x} y1="0" x2={x} y2="100" stroke={barColor} strokeWidth="2" opacity="0.5" />
+                <circle cx={x} cy="50" r="6" fill={barColor} stroke="white" strokeWidth="2" />
+                <text x={x} y="115" textAnchor="middle" className="text-[0.5rem] fill-gray-500 font-semibold">Patient</text>
+              </>
+            )
+          })()}
+          {/* Axis labels */}
+          <text x="200" y="115" textAnchor="middle" className="text-[0.45rem] fill-gray-400">μ</text>
+          {[-2, -1, 1, 2].map(s => (
+            <text key={s} x={200 + s * 45} y="115" textAnchor="middle" className="text-[0.4rem] fill-gray-300">{s > 0 ? '+' : ''}{s}σ</text>
+          ))}
+        </svg>
+      </div>
+    </div>
+  )
+}
+
+/* ── Horizontal Deviation Chart with hover + drill ── */
+function DeviationChart({ compounds, onDrill }: { compounds: CompoundZScore[]; onDrill: (name: string) => void }) {
+  const [hovered, setHovered] = useState<string | null>(null)
+  const maxZ = 4
+  const sorted = [...compounds].sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score))
+
+  return (
+    <div className="space-y-1">
+      {sorted.map((c) => {
+        const cfg = directionConfig[c.direction]
+        const pct = (c.z_score / maxZ) * 50
+        const barLeft = pct >= 0 ? 50 : 50 + pct
+        const barWidth = Math.abs(pct)
+        const isActive = hovered === c.compound_name
+
+        return (
+          <div
+            key={c.compound_name}
+            className={`flex items-center gap-2 rounded-lg px-1 py-0.5 transition-all duration-150 cursor-pointer ${isActive ? 'bg-blue-50 ring-1 ring-primary/20' : 'hover:bg-gray-50'}`}
+            onMouseEnter={() => setHovered(c.compound_name)}
+            onMouseLeave={() => setHovered(null)}
+            onClick={() => onDrill(c.compound_name)}
+          >
+            <span className={`text-[0.6rem] w-24 shrink-0 text-right truncate transition-colors ${isActive ? 'text-gray-900 font-semibold' : 'text-gray-500'}`} title={c.compound_name}>
+              {c.compound_name}
+            </span>
+            <div className="flex-1 relative h-5 bg-gray-50 rounded">
+              <div className="absolute inset-y-0 left-1/2 w-px bg-gray-300 z-10" />
+              <div className="absolute inset-y-0 bg-green-50 rounded" style={{ left: `${50 - 12.5}%`, width: '25%' }} />
+              <div className={`absolute inset-y-1 rounded-sm ${cfg.bar} transition-all duration-300`} style={{ left: `${barLeft}%`, width: `${barWidth}%`, opacity: isActive ? 1 : 0.65 }} />
+              {isActive && (
+                <div className="absolute z-20 -top-8 px-2 py-1 rounded bg-gray-900 text-white text-[0.55rem] font-mono whitespace-nowrap shadow-lg pointer-events-none"
+                  style={{ left: `${barLeft + barWidth / 2}%`, transform: 'translateX(-50%)' }}>
+                  z={c.z_score.toFixed(2)} · Click to drill in
+                </div>
+              )}
+            </div>
+            <span className={`text-[0.6rem] font-mono w-10 text-right transition-colors ${isActive ? cfg.text + ' font-bold' : cfg.text}`}>
+              {c.z_score >= 0 ? '+' : ''}{c.z_score.toFixed(1)}σ
+            </span>
+          </div>
+        )
+      })}
+      <div className="flex items-center gap-2 mt-1">
+        <span className="w-24 shrink-0" />
+        <div className="flex-1 flex justify-between text-[0.5rem] text-gray-300 px-0.5">
+          <span>-4σ</span><span>-2σ</span><span>0</span><span>+2σ</span><span>+4σ</span>
+        </div>
+        <span className="w-10" />
+      </div>
+    </div>
+  )
+}
+
 /* ── Main component ── */
 interface DualPanelViewProps {
   report: ClinicalReport
@@ -179,8 +443,10 @@ interface DualPanelViewProps {
 }
 
 export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
-  const [tab, setTab] = useState<'summary' | 'compounds' | 'raw'>('summary')
+  const [tab, setTab] = useState<'summary' | 'compounds' | 'raw' | 'lab-report'>('summary')
   const [selectedCompound, setSelectedCompound] = useState<string | null>(null)
+  const [drilledCompound, setDrilledCompound] = useState<string | null>(null)
+  const [chartMode, setChartMode] = useState<'radar' | 'bars'>('radar')
   const { state: shareState, handleClick: shareClick, dismiss: shareDismiss } = useShareLink(report)
 
   const pulm = report.pulmonologist_report
@@ -282,11 +548,9 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
             <p className={`text-base font-semibold leading-snug ${flagColor}`}>{report.gp_flag.text}</p>
           </div>
 
-          <div className="mt-4 grid grid-cols-4 gap-2">
-            <div className="bg-gray-50 rounded-lg px-3 py-2.5 text-center">
-              <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Risk</p>
-              <p className="text-sm font-bold text-gray-900 mt-0.5">{(pulm.risk_score * 100).toFixed(1)}%</p>
-            </div>
+          <div className="mt-4 flex items-start gap-4">
+            <RiskGauge score={pulm.risk_score} size={72} />
+            <div className="flex-1 grid grid-cols-3 gap-2">
             <div className="bg-gray-50 rounded-lg px-3 py-2.5 text-center">
               <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">95% CI</p>
               <p className="text-sm font-bold text-gray-900 mt-0.5">
@@ -301,6 +565,7 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
               <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Model</p>
               <p className="text-sm font-bold text-gray-900 mt-0.5 truncate">{pulm.model_version.replace('pulmobreath-', '')}</p>
             </div>
+            </div>
           </div>
         </div>
       </div>
@@ -311,6 +576,7 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
           <TabButton active={tab === 'summary'} onClick={() => setTab('summary')}>Summary</TabButton>
           <TabButton active={tab === 'compounds'} onClick={() => setTab('compounds')} count={pulm.compounds.length}>Compounds</TabButton>
           <TabButton active={tab === 'raw'} onClick={() => setTab('raw')} count={rawData.length}>Raw Data</TabButton>
+          <TabButton active={tab === 'lab-report'} onClick={() => setTab('lab-report')}>Lab Report</TabButton>
         </div>
 
         <div className="p-5">
@@ -327,6 +593,60 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
                     : ' All compounds are within the expected healthy range.'}
                 </p>
               </div>
+
+              {/* VOC Profile — single chart with toggle + drilldown */}
+              {drilledCompound && pulm.compounds.find(c => c.compound_name === drilledCompound) ? (
+                /* ── Drilldown view ── */
+                <div className="rounded-2xl border-2 border-primary/20 bg-gradient-to-br from-blue-50/50 to-white p-6 shadow-sm">
+                  <CompoundDrilldown
+                    compound={pulm.compounds.find(c => c.compound_name === drilledCompound)!}
+                    onBack={() => setDrilledCompound(null)}
+                  />
+                </div>
+              ) : (
+                /* ── Overview chart ── */
+                <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+                  {/* Chart header with toggle */}
+                  <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-gray-900">VOC Profile — Patient vs Baseline</p>
+                      <p className="text-[0.6rem] text-gray-400 mt-0.5">Click any compound to see details</p>
+                    </div>
+                    <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
+                      <button
+                        onClick={() => setChartMode('radar')}
+                        className={`px-2.5 py-1 rounded-md text-[0.6rem] font-semibold transition-all ${
+                          chartMode === 'radar' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                        }`}
+                      >
+                        Radar
+                      </button>
+                      <button
+                        onClick={() => setChartMode('bars')}
+                        className={`px-2.5 py-1 rounded-md text-[0.6rem] font-semibold transition-all ${
+                          chartMode === 'bars' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'
+                        }`}
+                      >
+                        Bars
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-4">
+                    {chartMode === 'radar' ? (
+                      <div>
+                        <VocRadarChart compounds={pulm.compounds} onDrill={setDrilledCompound} />
+                        <div className="flex items-center justify-center gap-4 mt-2 text-[0.6rem] text-gray-400">
+                          <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-primary rounded" />Patient</span>
+                          <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 border-t border-dashed border-gray-400" />Baseline</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <DeviationChart compounds={pulm.compounds} onDrill={setDrilledCompound} />
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Warnings */}
               {(pulm.completeness_warnings.length > 0 || pulm.data_gap_warnings.length > 0) && (
@@ -557,6 +877,210 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
                     })}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {/* ── Lab Report tab ── */}
+          {tab === 'lab-report' && (
+            <div className="space-y-0" id="lab-report-content">
+              {/* Print button */}
+              <div className="flex items-center justify-between mb-5 print:hidden">
+                <p className="text-xs text-gray-400">Dense technical report for specialist review</p>
+                <button
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors ring-1 ring-gray-200"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m0 0a48.159 48.159 0 0 1 12.5 0m-12.5 0V3.375c0-.621.504-1.125 1.125-1.125h9.25c.621 0 1.125.504 1.125 1.125v6.059" />
+                  </svg>
+                  Print Report
+                </button>
+              </div>
+
+              {/* Report document */}
+              <div className="border border-gray-200 rounded-xl bg-white print:border-0 print:rounded-none">
+                {/* Header */}
+                <div className="px-6 py-5 border-b border-gray-200 bg-gray-50/60 print:bg-white">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">PulmoBreath — VOC Profile Report</h2>
+                      <p className="text-xs text-gray-500 mt-0.5">Idiopathic Pulmonary Fibrosis Screening Panel</p>
+                    </div>
+                    <div className="text-right text-xs text-gray-500">
+                      <p>Report ID: <span className="font-mono font-medium text-gray-700">{report.report_id}</span></p>
+                      <p>Generated: {new Date(report.generated_at).toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Metadata grid */}
+                <div className="px-6 py-4 border-b border-gray-100">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                    <div>
+                      <p className="font-semibold text-gray-400 uppercase tracking-wider">Sample ID</p>
+                      <p className="font-mono font-medium text-gray-900 mt-0.5">{report.sample_id}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-400 uppercase tracking-wider">Laboratory</p>
+                      <p className="font-mono font-medium text-gray-900 mt-0.5">{pulm.lab_id}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-400 uppercase tracking-wider">Model Version</p>
+                      <p className="font-mono font-medium text-gray-900 mt-0.5">{pulm.model_version}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-400 uppercase tracking-wider">Submission</p>
+                      <p className="font-mono font-medium text-gray-900 mt-0.5">{new Date(pulm.submission_timestamp).toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Classification result */}
+                <div className="px-6 py-4 border-b border-gray-100">
+                  <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Classification Result</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                      <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Risk Score</p>
+                      <p className="text-base font-bold text-gray-900 mt-0.5 font-mono">{(pulm.risk_score * 100).toFixed(2)}%</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                      <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">95% CI</p>
+                      <p className="text-base font-bold text-gray-900 mt-0.5 font-mono">
+                        [{(pulm.confidence_interval_95[0] * 100).toFixed(2)}, {(pulm.confidence_interval_95[1] * 100).toFixed(2)}]%
+                      </p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                      <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">GP Flag</p>
+                      <p className={`text-sm font-bold mt-0.5 ${referral ? 'text-red-700' : 'text-green-700'}`}>
+                        {referral ? 'REFERRAL' : 'ROUTINE'}
+                      </p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg px-3 py-2.5">
+                      <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-gray-400">Compounds Flagged</p>
+                      <p className="text-base font-bold text-gray-900 mt-0.5 font-mono">{elevatedCount} / {pulm.compounds.length}</p>
+                    </div>
+                  </div>
+                  <div className={`mt-3 rounded-lg px-4 py-2.5 border text-sm ${referral ? 'bg-red-50 border-red-200 text-red-900' : 'bg-green-50 border-green-200 text-green-900'}`}>
+                    <span className="font-semibold">Action: </span>{report.gp_flag.text}
+                  </div>
+                </div>
+
+                {/* Warnings */}
+                {(pulm.completeness_warnings.length > 0 || pulm.data_gap_warnings.length > 0 || cappedCompounds.size > 0) && (
+                  <div className="px-6 py-4 border-b border-gray-100">
+                    <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Warnings</h3>
+                    <ul className="space-y-1 text-xs text-amber-800">
+                      {pulm.completeness_warnings.map((w, i) => <li key={`cw-${i}`}>⚠ {w}</li>)}
+                      {pulm.data_gap_warnings.map((w, i) => <li key={`dg-${i}`}>⚠ {w}</li>)}
+                      {cappedCompounds.size > 0 && (
+                        <li>⚠ Extreme outlier capping applied to: {Array.from(cappedCompounds).join(', ')}</li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Lipid Peroxidation Panel */}
+                {pulm.lipid_peroxidation_panel.length > 0 && (
+                  <div className="px-6 py-4 border-b border-gray-100">
+                    <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Lipid Peroxidation Panel</h3>
+                    {pulm.lipid_peroxidation_annotation && (
+                      <p className="text-xs font-semibold text-red-700 mb-2">{pulm.lipid_peroxidation_annotation}</p>
+                    )}
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-gray-200">
+                          <th className="text-left py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Compound</th>
+                          <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Conc. (ppb)</th>
+                          <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Z-Score</th>
+                          <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Direction</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {pulm.lipid_peroxidation_panel.map((e, i) => (
+                          <tr key={i}>
+                            <td className="py-1.5 font-medium text-gray-900">{e.compound_name}</td>
+                            <td className="py-1.5 text-right font-mono text-gray-700">{e.concentration_ppb.toFixed(4)}</td>
+                            <td className="py-1.5 text-right font-mono text-gray-700">{e.z_score.toFixed(3)}</td>
+                            <td className="py-1.5 text-right"><DirectionBadge direction={e.direction} /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Full VOC Profile Table */}
+                <div className="px-6 py-4 border-b border-gray-100">
+                  <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Complete VOC Profile ({pulm.compounds.length} compounds)</h3>
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-gray-200">
+                        <th className="text-left py-1.5 font-semibold text-gray-500 uppercase tracking-wider">#</th>
+                        <th className="text-left py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Compound</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Z-Score</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Baseline μ</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Baseline σ</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Stratum</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Direction</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Flag</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {pulm.compounds.map((c, i) => (
+                        <tr key={i} className={c.direction !== 'within-range' ? 'bg-red-50/30' : ''}>
+                          <td className="py-1.5 text-gray-400 font-mono">{i + 1}</td>
+                          <td className="py-1.5 font-medium text-gray-900">
+                            {c.compound_name}
+                            {cappedCompounds.has(c.compound_name) && <span className="text-amber-600 ml-1" title="Capped">⚠</span>}
+                          </td>
+                          <td className="py-1.5 text-right font-mono text-gray-700">{c.z_score.toFixed(3)}</td>
+                          <td className="py-1.5 text-right font-mono text-gray-500">{c.baseline_mean.toFixed(4)}</td>
+                          <td className="py-1.5 text-right font-mono text-gray-500">{c.baseline_std.toFixed(4)}</td>
+                          <td className="py-1.5 text-right font-mono text-gray-500 text-[0.6rem]">{c.stratum_id}</td>
+                          <td className="py-1.5 text-right"><DirectionBadge direction={c.direction} /></td>
+                          <td className="py-1.5 text-right">
+                            {c.direction !== 'within-range' ? (
+                              <span className="text-red-600 font-bold">●</span>
+                            ) : (
+                              <span className="text-gray-300">○</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Raw GC-MS Input */}
+                <div className="px-6 py-4 border-b border-gray-100">
+                  <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Raw GC-MS Input ({rawData.length} rows)</h3>
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-gray-200">
+                        <th className="text-left py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Compound</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">RT (min)</th>
+                        <th className="text-right py-1.5 font-semibold text-gray-500 uppercase tracking-wider">Peak Area</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {rawData.map((row, i) => (
+                        <tr key={i}>
+                          <td className="py-1 font-medium text-gray-900">{row.compound_name}</td>
+                          <td className="py-1 text-right font-mono text-gray-500">{row.retention_time}</td>
+                          <td className="py-1 text-right font-mono text-gray-500">{Number(row.peak_area).toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Footer */}
+                <div className="px-6 py-4 text-xs text-gray-400 space-y-1">
+                  <p>This report is generated by PulmoBreath for research purposes only. It is not a medical diagnosis.</p>
+                  <p>Literature: Yamada et al. 2017 (doi:10.1007/s00408-017-9979-3) · Moor et al. 2021 (doi:10.1183/13993003.02042-2020)</p>
+                  <p>Contaminant filter: Owlstone Breath Biopsy VOC Atlas · Classifier: {pulm.model_version}</p>
+                </div>
               </div>
             </div>
           )}

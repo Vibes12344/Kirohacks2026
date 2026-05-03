@@ -125,3 +125,14 @@
 .stagger-3 { animation-delay: 0.3s; }
 .stagger-4 { animation-delay: 0.4s; }
 .stagger-5 { animation-delay: 0.5s; }
+
+/* ── Print styles for Lab Report ── */
+@media print {
+  body { background: white !important; }
+  nav, header, .print\\:hidden { display: none !important; }
+  .print\\:border-0 { border: none !important; }
+  .print\\:rounded-none { border-radius: 0 !important; }
+  .print\\:bg-white { background: white !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  @page { margin: 1.5cm; size: A4; }
+}
