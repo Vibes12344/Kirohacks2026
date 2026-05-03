@@ -138,8 +138,18 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
       <header className="bg-white border-b border-gray-200 shadow-sm shrink-0">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-6">
-            <span className="text-lg font-bold text-primary tracking-tight">PulmoBreath</span>
-            <span className="hidden sm:block text-xs font-medium text-gray-400 uppercase tracking-wider">Dashboard</span>
+            <button
+              onClick={() => onNavigate('/')}
+              className="text-lg font-bold text-primary tracking-tight hover:text-primary-light transition-colors cursor-pointer"
+            >
+              PulmoBreath
+            </button>
+            <button
+              onClick={() => { setActiveId(null); setUploadOpen(true); setError(null) }}
+              className="hidden sm:block text-xs font-medium text-gray-400 uppercase tracking-wider hover:text-primary transition-colors cursor-pointer"
+            >
+              Dashboard
+            </button>
           </div>
           <div className="flex items-center gap-3">
             {currentUser?.email && (
