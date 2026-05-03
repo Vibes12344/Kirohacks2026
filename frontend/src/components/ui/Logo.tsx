@@ -11,7 +11,7 @@ export default function Logo({ size = 'md' }: LogoProps) {
       <img
         src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png"
         alt="PulmoBreath logo"
-        className={`${imgClass} object-contain translate-y-0.5`}
+        className={`${imgClass} object-contain`}
       />
       <span className={`${textClass} font-bold text-primary tracking-tight`}>PulmoBreath</span>
     </div>

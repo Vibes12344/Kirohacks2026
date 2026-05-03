@@ -206,7 +206,7 @@ class ClinicalReportBuilder:
             risk_score=classifier_result.risk_score,
             confidence_interval_95=classifier_result.confidence_interval_95,
             elevated_compounds=[
-                z.compound_name for z in atlas_result.z_scores if z.direction != "within-range"
+                z.compound_name for z in atlas_result.z_scores if z.direction == "elevated"
             ],
             lipid_peroxidation_active=lipid_annotation is not None,
             degraded_confidence=classifier_result.degraded_confidence,

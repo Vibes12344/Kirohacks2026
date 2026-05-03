@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import type { UploadOptions } from '../types.ts'
 
 interface UploadPanelProps {
@@ -46,9 +46,21 @@ export default function UploadPanel({ onUpload, loading, error, progress }: Uplo
   const [dragOver, setDragOver] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const addFiles = async (fileList: FileList | File[]) => {
+  const addFiles = useCallback(async (fileList: FileList | File[]) => {
     const files = Array.from(fileList).filter(f => f.name.endsWith('.csv'))
     if (files.length === 0) return
+
+    // Reject files over 10 MB
+    const MAX_FILE_SIZE = 10 * 1024 * 1024
+    const oversized = files.filter(f => f.size > MAX_FILE_SIZE)
+    if (oversized.length > 0) {
+      // Silently skip oversized files — they'd fail on the backend anyway
+      const valid = files.filter(f => f.size <= MAX_FILE_SIZE)
+      if (valid.length === 0) return
+      files.length = 0
+      files.push(...valid)
+    }
+
     // Deduplicate by name
     const existing = new Set(entries.map(e => e.file.name))
     const newFiles = files.filter(f => !existing.has(f.name))
@@ -59,30 +71,30 @@ export default function UploadPanel({ onUpload, loading, error, progress }: Uplo
       })
     )
     setEntries(prev => [...prev, ...newEntries])
-  }
+  }, [entries])
 
-  const removeFile = (idx: number) => {
+  const removeFile = useCallback((idx: number) => {
     setEntries(prev => prev.filter((_, i) => i !== idx))
-  }
+  }, [])
 
-  const clearAll = () => {
+  const clearAll = useCallback(() => {
     setEntries([])
     if (fileRef.current) fileRef.current.value = ''
-  }
+  }, [])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault()
     if (entries.length === 0) return
     onUpload(entries.map(e => e.file), { labId, age, sex, smoking, depth })
-  }
+  }, [entries, onUpload, labId, age, sex, smoking, depth])
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setDragOver(false)
     addFiles(e.dataTransfer.files)
-  }
+  }, [addFiles])
 
-  const openFilePicker = () => fileRef.current?.click()
+  const openFilePicker = useCallback(() => fileRef.current?.click(), [])
 
   const hasFiles = entries.length > 0
   const step = !hasFiles ? 1 : 2

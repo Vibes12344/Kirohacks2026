@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { ClinicalReport, RawRow, CompoundZScore } from '../types.ts'
 
 /* ── Cap warning icon with tooltip ── */
@@ -86,7 +86,7 @@ function useShareLink(report: ClinicalReport) {
       let binary = ''
       for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!)
       const b64 = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-      const url = `${window.location.origin}${window.location.pathname}#/report/${b64}`
+      const url = `${window.location.origin}/report/${b64}`
 
       const fallback = (text: string) => {
         const ta = document.createElement('textarea')
@@ -191,8 +191,10 @@ function RiskGauge({ score, size = 64 }: { score: number; size?: number }) {
 /* ── VOC Radar Chart (SVG) with hover ── */
 function VocRadarChart({ compounds, onDrill }: { compounds: CompoundZScore[]; onDrill: (name: string) => void }) {
   const [hovered, setHovered] = useState<number | null>(null)
-  const sorted = [...compounds].sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score))
-  const items = sorted.slice(0, 10)
+  const items = useMemo(() => {
+    const sorted = [...compounds].sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score))
+    return sorted.slice(0, 10)
+  }, [compounds])
   const n = items.length
   if (n < 3) return null
 
@@ -204,11 +206,15 @@ function VocRadarChart({ compounds, onDrill }: { compounds: CompoundZScore[]; on
   })
   const baselineR = maxR * 0.5
   const rings = [0.25, 0.5, 0.75, 1.0]
-  const patientPoints = items.map((c, i) => {
-    const normalized = Math.max(0, Math.min(1, (c.z_score / maxZ + 1) / 2))
-    return getPoint(i, normalized * maxR)
-  })
-  const patientPath = patientPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ' Z'
+
+  const { patientPoints, patientPath } = useMemo(() => {
+    const pts = items.map((c, i) => {
+      const normalized = Math.max(0, Math.min(1, (c.z_score / maxZ + 1) / 2))
+      return getPoint(i, normalized * maxR)
+    })
+    const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ' Z'
+    return { patientPoints: pts, patientPath: path }
+  }, [items, n])
   const dotColorMap: Record<string, string> = { 'bg-red-400': '#f87171', 'bg-green-400': '#4ade80', 'bg-blue-400': '#60a5fa' }
 
   return (
@@ -367,7 +373,10 @@ function CompoundDrilldown({ compound, onBack }: { compound: CompoundZScore; onB
 function DeviationChart({ compounds, onDrill }: { compounds: CompoundZScore[]; onDrill: (name: string) => void }) {
   const [hovered, setHovered] = useState<string | null>(null)
   const maxZ = 4
-  const sorted = [...compounds].sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score))
+  const sorted = useMemo(
+    () => [...compounds].sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score)),
+    [compounds],
+  )
 
   return (
     <div className="space-y-1">
@@ -435,16 +444,27 @@ export default function DualPanelView({ report, rawData }: DualPanelViewProps) {
   const flagColor = referral ? 'text-gp-referral' : 'text-gp-routine'
   const flagBorder = referral ? 'border-gp-referral' : 'border-gp-routine'
   const flagBg = referral ? 'bg-gp-referral-bg' : 'bg-gp-routine-bg'
-  const elevatedCount = pulm.compounds.filter(c => c.direction !== 'within-range').length
 
-  const cappedCompounds = new Set<string>(
-    (report.cap_warnings ?? []).flatMap((w) => {
-      const match = w.match(/for '([^']+)'/)
-      return match ? [match[1]!] : []
-    })
+  const elevatedCount = useMemo(
+    () => pulm.compounds.filter(c => c.direction !== 'within-range').length,
+    [pulm.compounds],
   )
 
-  const selectedData = pulm.compounds.find(c => c.compound_name === selectedCompound)
+  const cappedCompounds = useMemo(
+    () =>
+      new Set<string>(
+        (report.cap_warnings ?? []).flatMap((w) => {
+          const match = w.match(/for '([^']+)'/)
+          return match ? [match[1]!] : []
+        }),
+      ),
+    [report.cap_warnings],
+  )
+
+  const selectedData = useMemo(
+    () => pulm.compounds.find(c => c.compound_name === selectedCompound),
+    [pulm.compounds, selectedCompound],
+  )
 
   return (
     <div className="space-y-5 max-w-5xl mx-auto">

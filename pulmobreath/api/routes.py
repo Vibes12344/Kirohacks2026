@@ -34,6 +34,12 @@ _turnaround_tracker = TurnaroundTracker()
 _reports: dict[str, ClinicalReport] = {}
 
 
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+VALID_SEX = {"male", "female", "not-specified"}
+VALID_SMOKING = {"never", "former", "current"}
+
+
 @router.post("/upload", response_model=ClinicalReport)
 async def upload_sample(
     file: UploadFile = File(...),
@@ -45,10 +51,32 @@ async def upload_sample(
     sample_fraction_depth: float = Form(1.0),
 ) -> ClinicalReport:
     """Upload a GC-MS CSV file and run the full analysis pipeline."""
+    # ── Input validation ──────────────────────────────────────────────
+    if not (1 <= patient_age <= 150):
+        raise HTTPException(status_code=422, detail="patient_age must be between 1 and 150.")
+    if patient_sex not in VALID_SEX:
+        raise HTTPException(status_code=422, detail=f"patient_sex must be one of {sorted(VALID_SEX)}.")
+    if patient_smoking not in VALID_SMOKING:
+        raise HTTPException(status_code=422, detail=f"patient_smoking must be one of {sorted(VALID_SMOKING)}.")
+    if not (0.0 <= sample_fraction_depth <= 2.0):
+        raise HTTPException(status_code=422, detail="sample_fraction_depth must be between 0.0 and 2.0.")
+
+    # ── File validation ───────────────────────────────────────────────
+    if file.content_type and file.content_type not in ("text/csv", "application/octet-stream", "application/vnd.ms-excel"):
+        raise HTTPException(status_code=422, detail="Only CSV files are accepted.")
+    if file.filename and not file.filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=422, detail="File must have a .csv extension.")
+
     pipeline = get_pipeline()
 
     content = await file.read()
-    csv_content = content.decode("utf-8")
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=f"File too large. Maximum size is {MAX_UPLOAD_BYTES // (1024*1024)} MB.")
+
+    try:
+        csv_content = content.decode("utf-8")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=422, detail="File is not valid UTF-8 text.")
 
     sample_id = f"S-{uuid.uuid4().hex[:8].upper()}"
 
@@ -93,9 +121,10 @@ async def get_report(report_id: str) -> ClinicalReport:
 
 
 @router.get("/reports", response_model=list[ClinicalReport])
-async def list_reports() -> list[ClinicalReport]:
-    """List all generated clinical reports."""
-    return list(_reports.values())
+async def list_reports(limit: int = 100) -> list[ClinicalReport]:
+    """List generated clinical reports (most recent first, capped)."""
+    reports = list(_reports.values())
+    return reports[-min(limit, 500):]
 
 
 @router.get("/health")
@@ -137,6 +166,8 @@ async def screening_referral(checklist: ScreeningChecklist) -> ReferralOrder:
 @router.get("/turnaround/dashboard", response_model=TurnaroundDashboard)
 async def turnaround_dashboard(days: int = 30) -> TurnaroundDashboard:
     """Return the turnaround SLA dashboard for the last N days."""
+    if not (1 <= days <= 365):
+        raise HTTPException(status_code=422, detail="days must be between 1 and 365.")
     return _turnaround_tracker.get_dashboard(days=days)
 
 

@@ -62,7 +62,7 @@ export default function LoginPage({ onNavigate }: LoginPageProps) {
           onClick={() => onNavigate('/')}
           className="flex items-center gap-1 text-lg font-bold text-blue-900 tracking-tight hover:opacity-80 transition-opacity"
         >
-          <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-14 w-14 object-contain -my-2 translate-y-0.5" />
+          <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-10 w-10 object-contain" />
           PulmoBreath
         </button>
       </nav>
@@ -116,7 +116,7 @@ export default function LoginPage({ onNavigate }: LoginPageProps) {
                       </p>
                       <div className="mt-3 rounded-lg bg-blue-50 border border-blue-100 px-3 py-2">
                         <p className="text-xs text-blue-700">
-                          <span className="font-semibold">Tip:</span> Check your email or messages from your doctor for a link starting with <span className="font-mono">pulmobreath...#/report/</span>
+                          <span className="font-semibold">Tip:</span> Check your email or messages from your doctor for a link starting with <span className="font-mono">pulmobreath.../report/</span>
                         </p>
                       </div>
                     </div>

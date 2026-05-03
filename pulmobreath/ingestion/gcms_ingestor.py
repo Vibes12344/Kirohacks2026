@@ -17,6 +17,8 @@ from pulmobreath.models import (
 from pulmobreath.schema.biomarker_schema import BiomarkerSchema
 
 REQUIRED_COLUMNS = {"sample_id", "compound_name", "retention_time", "peak_area"}
+MAX_CSV_ROWS = 10_000
+MIN_RECOGNISED_COMPOUNDS = 1
 
 
 class GCMSIngestor:
@@ -59,8 +61,19 @@ class GCMSIngestor:
 
         rows: list[RawCompoundRow] = []
         sample_id: Optional[str] = None
+        row_count = 0
 
         for row_dict in reader:
+            row_count += 1
+            if row_count > MAX_CSV_ROWS:
+                errors.append(
+                    IngestError(
+                        code="TOO_MANY_ROWS",
+                        message=f"CSV exceeds the maximum of {MAX_CSV_ROWS} data rows.",
+                    )
+                )
+                return IngestResult(errors=errors, warnings=warnings)
+
             if sample_id is None:
                 sample_id = row_dict["sample_id"]
 
@@ -90,6 +103,16 @@ class GCMSIngestor:
                 )
                 continue
 
+            if peak_area < 0:
+                warnings.append(
+                    IngestWarning(
+                        code="NEGATIVE_PEAK_AREA",
+                        message=f"Negative peak_area for compound '{compound_name}' ({peak_area}); treated as 0.",
+                        details={"compound_name": compound_name, "peak_area": peak_area},
+                    )
+                )
+                peak_area = 0.0
+
             rows.append(
                 RawCompoundRow(
                     compound_name=compound_name,
@@ -103,6 +126,19 @@ class GCMSIngestor:
                 IngestError(
                     code="EMPTY_FILE",
                     message="CSV file contains no data rows.",
+                )
+            )
+            return IngestResult(errors=errors, warnings=warnings)
+
+        if len(rows) < MIN_RECOGNISED_COMPOUNDS:
+            errors.append(
+                IngestError(
+                    code="INSUFFICIENT_COMPOUNDS",
+                    message=(
+                        f"Only {len(rows)} recognised compound(s) found; "
+                        f"at least {MIN_RECOGNISED_COMPOUNDS} are required for classification."
+                    ),
+                    details={"recognised_count": len(rows), "minimum": MIN_RECOGNISED_COMPOUNDS},
                 )
             )
             return IngestResult(errors=errors, warnings=warnings)

@@ -389,7 +389,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       <nav className="fixed top-0 inset-x-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-1">
-            <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-14 w-14 object-contain -my-2 translate-y-0.5" />
+            <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-10 w-10 object-contain" />
             <span className="text-lg font-bold text-primary tracking-tight">PulmoBreath</span>
           </div>
           <div className="flex items-center gap-3">

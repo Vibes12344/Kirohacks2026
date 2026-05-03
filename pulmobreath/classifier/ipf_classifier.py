@@ -247,9 +247,10 @@ class IPFClassifier:
 
         # Home monitoring: FVC drop > 10% over 3 days → 1.5x multiplier
         if fvc_readings and len(fvc_readings) >= 2:
-            fvc_drop = (fvc_readings[0] - fvc_readings[-1]) / fvc_readings[0]
-            if fvc_drop > FVC_DROP_THRESHOLD:
-                risk_score = min(1.0, risk_score * FVC_RISK_MULTIPLIER)
+            if fvc_readings[0] > 0:
+                fvc_drop = (fvc_readings[0] - fvc_readings[-1]) / fvc_readings[0]
+                if fvc_drop > FVC_DROP_THRESHOLD:
+                    risk_score = min(1.0, risk_score * FVC_RISK_MULTIPLIER)
 
         risk_score = max(0.0, min(1.0, risk_score))
 
@@ -268,12 +269,18 @@ class IPFClassifier:
                 boot_scores[i] = tree_probas.mean()
         else:
             # LR fallback: coefficient perturbation ±10%
+            # Use a copy to avoid mutating the model's coefficients (thread-safety).
             base_coef = self._model.coef_.copy()
+            base_intercept = self._model.intercept_.copy()
             for i in range(N_BOOTSTRAP):
                 noise = 1.0 + rng.uniform(-0.10, 0.10, size=base_coef.shape)
-                self._model.coef_ = base_coef * noise
+                perturbed_coef = base_coef * noise
+                # Temporarily swap coefficients for predict_proba
+                self._model.coef_ = perturbed_coef
                 boot_scores[i] = self._model.predict_proba(feature_vector)[0][1]
+            # Restore original coefficients
             self._model.coef_ = base_coef
+            self._model.intercept_ = base_intercept
 
         ci_lower = float(np.clip(np.percentile(boot_scores, 2.5), 0.0, 1.0))
         ci_upper = float(np.clip(np.percentile(boot_scores, 97.5), 0.0, 1.0))

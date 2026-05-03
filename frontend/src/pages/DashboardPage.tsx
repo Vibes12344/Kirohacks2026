@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import UploadPanel from '../components/UploadPanel.tsx'
 import DualPanelView from '../components/DualPanelView.tsx'
 import { useAuth } from '../context/AuthContext.tsx'
@@ -35,13 +35,20 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [uploadOpen, setUploadOpen] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const [progress, setProgress] = useState<{ current: number; total: number; fileName: string } | null>(null)
 
   const activeSession = sessions.find(s => s.id === activeId) ?? null
 
   const handleSignOut = async () => {
-    await logout()
-    onNavigate('/')
+    if (signingOut) return
+    setSigningOut(true)
+    try {
+      await logout()
+      onNavigate('/')
+    } catch {
+      setSigningOut(false)
+    }
   }
 
   const handleUpload = async (files: File[], options: UploadOptions) => {
@@ -137,11 +144,11 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
     })
   }
 
-  const openNewUpload = () => {
+  const openNewUpload = useCallback(() => {
     setActiveId(null)
     setUploadOpen(true)
     setError(null)
-  }
+  }, [])
 
   const hasTabs = sessions.length > 0
 
@@ -155,7 +162,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
               onClick={() => onNavigate('/')}
               className="flex items-center gap-1 text-lg font-bold text-primary tracking-tight hover:text-primary-light transition-colors cursor-pointer"
             >
-              <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-14 w-14 object-contain -my-2 translate-y-0.5" />
+              <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-10 w-10 object-contain" />
               PulmoBreath
             </button>
             <button
@@ -173,7 +180,8 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
             )}
             <button
               onClick={handleSignOut}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
+              disabled={signingOut}
+              className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />

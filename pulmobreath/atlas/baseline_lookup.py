@@ -11,9 +11,13 @@ import json
 from pathlib import Path
 from typing import Literal, NamedTuple
 
+import logging
+
 from pydantic import BaseModel
 
 from pulmobreath.audit.audit_log import AuditLog
+
+logger = logging.getLogger(__name__)
 from pulmobreath.models import (
     AtlasResult,
     CompoundZScore,
@@ -151,6 +155,10 @@ def _stratum_distance(
 def compute_z_score(concentration: float, mean: float, std: float) -> float:
     """Compute z-score: (concentration - mean) / std."""
     if std <= 0:
+        logger.warning(
+            "compute_z_score called with std=%s (mean=%s, conc=%s); returning 0.0",
+            std, mean, concentration,
+        )
         return 0.0
     return (concentration - mean) / std
 
