@@ -18,8 +18,8 @@ export default function PatientReportPage({ report, onNavigate }: PatientReportP
       {/* Nav */}
       <nav className="bg-white border-b border-gray-200 px-6 h-14 flex items-center justify-between">
         <div className="flex items-center gap-1">
-          <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-10 w-10 object-contain translate-y-0.5" />
-          <span className="text-sm font-bold text-primary">PulmoBreath</span>
+          <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-14 w-14 object-contain -my-2 translate-y-0.5" />
+          <span className="text-lg font-bold text-primary tracking-tight">PulmoBreath</span>
           <span className="text-xs text-gray-400 ml-2">Patient Report</span>
         </div>
         <button

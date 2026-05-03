@@ -73,7 +73,7 @@ export default function SignupPage({ onNavigate }: SignupPageProps) {
           onClick={() => onNavigate('/')}
           className="flex items-center gap-1 text-lg font-bold text-blue-900 tracking-tight hover:opacity-80 transition-opacity"
         >
-          <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-10 w-10 object-contain translate-y-0.5" />
+          <img src="/ChatGPT_Image_May_2__2026__07_14_08_PM-removebg-preview.png" alt="PulmoBreath logo" className="h-14 w-14 object-contain -my-2 translate-y-0.5" />
           PulmoBreath
         </button>
       </nav>
